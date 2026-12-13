@@ -88,10 +88,10 @@ const updateMeta = async (projectId, update) => {
 
 /* ---------- Spreadsheet ---------- */
 
-export const saveSpreadsheet = (projectId, { name, headers, rows }) =>
+export const saveSpreadsheet = (projectId, { name, sheet, headers, rows }) =>
   updateMeta(projectId, (meta) => ({
     ...meta,
-    excel: { name, headers, rows, savedAt: Date.now() },
+    excel: { name, sheet, headers, rows, savedAt: Date.now() },
   }));
 
 /* ---------- Templates ---------- */

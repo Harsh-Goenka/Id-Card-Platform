@@ -19,8 +19,10 @@ export const cardSizeMm = (card) => ({
   heightMm: card.unit === "inch" ? card.height * 25.4 : card.height,
 });
 
-const fileNameFor = (name) =>
-  `${(name || "id-cards").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "id"}-cards.zip`;
+const fileNameFor = (name, range) =>
+  `${(name || "id-cards").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "id"}-cards${
+    range ? `-rows-${range.from}-${range.to}` : ""
+  }.zip`;
 
 /** Runs card generation in the browser and tracks its progress. */
 export default function useCardGeneration() {
@@ -45,13 +47,14 @@ export default function useCardGeneration() {
     return true;
   }, [meta, objects]);
 
-  const start = useCallback(async (print) => {
+  /** range: { from, to } spreadsheet rows (1-based, inclusive), or null for all. */
+  const start = useCallback(async (print, range = null) => {
     if (!canGenerate()) {
       return;
     }
 
     // Must run straight from the click, before any other await.
-    const destination = await chooseDestination(fileNameFor(project.name));
+    const destination = await chooseDestination(fileNameFor(project.name, range));
 
     if (!destination) {
       return false;
@@ -62,7 +65,10 @@ export default function useCardGeneration() {
     const controller = new AbortController();
     controllerRef.current = controller;
 
-    const { rows } = (await getMeta(project._id)).excel;
+    const allRows = (await getMeta(project._id)).excel.rows;
+    const from = range ? Math.max(1, Math.min(range.from, allRows.length)) : 1;
+    const to = range ? Math.max(from, Math.min(range.to, allRows.length)) : allRows.length;
+    const rows = allRows.slice(from - 1, to);
     const sideNames = twoSided ? ["front", "back"] : ["front"];
     const sides = await Promise.all(
       sideNames.map(async (name) => ({
@@ -86,6 +92,7 @@ export default function useCardGeneration() {
         },
         sides,
         rows,
+        firstNumber: from,
         print,
         destination,
         signal: controller.signal,

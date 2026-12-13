@@ -26,6 +26,7 @@ import GenerationDialog from "../components/editor/GenerationDialog";
 import PrintSettingsDialog from "../components/editor/PrintSettingsDialog";
 import { ProjectAssetsProvider } from "../context/ProjectAssetsContext";
 import useCardGeneration, { cardSizeMm } from "../hooks/useCardGeneration";
+import { labelColumn } from "../lib/generator/generateCards";
 import { useProjectAssets } from "../context/ProjectAssetsContext";
 import useLeaveProjectGuard from "../hooks/useLeaveProjectGuard";
 
@@ -234,8 +235,8 @@ function EditorContent() {
 
 function EditorWorkspace({ onBusyChange }) {
   const generation = useCardGeneration();
-  const { project, twoSided, selectedObjectId } = useEditor();
-  const { rowCount, cardPixels } = useProjectAssets();
+  const { project, twoSided, selectedObjectId, objects } = useEditor();
+  const { rowCount, cardPixels, meta } = useProjectAssets();
   const [printOpen, setPrintOpen] = useState(false);
   // Phones show one panel at a time under the card; selecting a box opens its settings.
   const [mobileTab, setMobileTab] = useState("add");
@@ -309,11 +310,13 @@ function EditorWorkspace({ onBusyChange }) {
           card={cardSizeMm(project.card)}
           pixels={{ ...cardPixels, dpi: project.card.dpi }}
           rowCount={rowCount}
+          rows={meta?.excel?.rows}
+          labelColumn={labelColumn(objects)}
           twoSided={twoSided}
           onCancel={() => setPrintOpen(false)}
-          onGenerate={(settings) => {
+          onGenerate={(settings, range) => {
             setPrintOpen(false);
-            generation.start(settings);
+            generation.start(settings, range);
           }}
         />
       )}

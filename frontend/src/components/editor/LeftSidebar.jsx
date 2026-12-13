@@ -12,6 +12,7 @@ import {
   UserSquare2,
 } from "lucide-react";
 
+import SheetPickerDialog from "./SheetPickerDialog";
 import { useEditor } from "../../context/EditorContext";
 import { useProjectAssets } from "../../context/ProjectAssetsContext";
 import {
@@ -22,6 +23,7 @@ import {
 import {
   PHOTOS_ACCEPT,
   SPREADSHEET_ACCEPT,
+  SheetChoiceNeeded,
   TEMPLATE_ACCEPT,
 } from "../../lib/assets/importAssets";
 
@@ -109,6 +111,8 @@ export default function LeftSidebar() {
   const { project, addObject, twoSided, activeSide } = useEditor();
   const { status, meta, cardPixels, addSpreadsheet, addPhotos, addTemplate } = useProjectAssets();
   const [busy, setBusy] = useState({});
+  // A workbook with several sheets waits here until the user picks one.
+  const [sheetPick, setSheetPick] = useState(null);
 
   const run = async (key, message, task) => {
     setBusy((previous) => ({ ...previous, [key]: message }));
@@ -124,13 +128,26 @@ export default function LeftSidebar() {
     }
   };
 
-  const onSpreadsheet = ([file]) =>
+  const loadSpreadsheet = (file, choice) =>
     run("excel", "Reading spreadsheet…", async () => {
-      const result = await addSpreadsheet(file);
-      toast.success(
-        `${result.rowCount.toLocaleString()} rows and ${result.headers.length} columns added`
-      );
+      try {
+        const result = await addSpreadsheet(file, choice);
+        toast.success(
+          `${result.rowCount.toLocaleString()} rows and ${result.headers.length} columns added${
+            result.sheet ? ` from ${result.sheet.startsWith("all ") ? result.sheet : `sheet "${result.sheet}"`}` : ""
+          }`
+        );
+      } catch (error) {
+        if (error instanceof SheetChoiceNeeded) {
+          setSheetPick({ file, sheets: error.sheets, canCombine: error.canCombine });
+          return;
+        }
+
+        throw error;
+      }
     });
+
+  const onSpreadsheet = ([file]) => loadSpreadsheet(file);
 
   const onPhotos = (files) =>
     run("photos", "Reading photos…", async (progress) => {
@@ -249,7 +266,13 @@ export default function LeftSidebar() {
                 loaded={Boolean(meta?.excel)}
                 detail={
                   meta?.excel &&
-                  `${meta.excel.name} · ${meta.excel.rows.length.toLocaleString()} rows, ${meta.excel.headers.length} columns`
+                  `${meta.excel.name}${
+                    meta.excel.sheet
+                      ? meta.excel.sheet.startsWith("all ")
+                        ? ` (${meta.excel.sheet})`
+                        : ` · sheet "${meta.excel.sheet}"`
+                      : ""
+                  } · ${meta.excel.rows.length.toLocaleString()} rows, ${meta.excel.headers.length} columns`
                 }
                 elsewhere={elsewhere(project.excel?.uploaded, project.excel?.originalName)}
                 busy={busy.excel}
@@ -297,6 +320,19 @@ export default function LeftSidebar() {
           )}
         </section>
       </div>
+      {sheetPick && (
+        <SheetPickerDialog
+          fileName={sheetPick.file.name}
+          sheets={sheetPick.sheets}
+          canCombine={sheetPick.canCombine}
+          onCancel={() => setSheetPick(null)}
+          onChoose={(choice) => {
+            const { file } = sheetPick;
+            setSheetPick(null);
+            loadSpreadsheet(file, choice);
+          }}
+        />
+      )}
     </aside>
   );
 }

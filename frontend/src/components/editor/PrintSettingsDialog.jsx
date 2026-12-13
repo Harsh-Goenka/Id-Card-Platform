@@ -7,6 +7,7 @@ import {
   computePrintLayout,
 } from "../../lib/generator/pdfWriter";
 import { NumberField, Segmented, SelectField } from "./panelFields";
+import { cellText } from "../../lib/render/cardRenderer";
 
 const round = (value) => Math.round(value * 10) / 10;
 
@@ -105,10 +106,14 @@ export default function PrintSettingsDialog({
   card,
   pixels,
   rowCount,
+  rows,
+  labelColumn,
   twoSided,
   onCancel,
   onGenerate,
 }) {
+  // Which spreadsheet rows to make cards for (1-based, inclusive).
+  const [range, setRange] = useState({ mode: "all", from: 1, to: rowCount });
   const [settings, setSettings] = useState(() => {
     const merged = { ...DEFAULT_PRINT, ...initial };
     // Older saved settings had one spacing for both directions.
@@ -143,7 +148,24 @@ export default function PrintSettingsDialog({
   }
 
   const update = (changes) => setSettings((previous) => ({ ...previous, ...changes }));
-  const pages = layout.error ? 0 : Math.ceil(rowCount / layout.perPage) * (twoSided && !layout.pair ? 2 : 1);
+  const someRows = range.mode === "some";
+  const rangeError = !someRows
+    ? null
+    : !Number.isInteger(range.from) || !Number.isInteger(range.to)
+      ? "Use whole row numbers."
+      : range.from < 1 || range.to > rowCount
+        ? `Rows go from 1 to ${rowCount.toLocaleString()}.`
+        : range.from > range.to
+          ? "The first row must come before the last row."
+          : null;
+  const cardCount = someRows ? (rangeError ? 0 : range.to - range.from + 1) : rowCount;
+  const describeRow = (number) => {
+    const record = rows?.[number - 1];
+    const value = record && labelColumn ? cellText(record, labelColumn) : "";
+    return value ? `row ${number.toLocaleString()} (${value})` : `row ${number.toLocaleString()}`;
+  };
+  const error = rangeError || layout.error;
+  const pages = error ? 0 : Math.ceil(cardCount / layout.perPage) * (twoSided && !layout.pair ? 2 : 1);
   const limit = (value) => Math.max(0, Math.min(200, value));
 
   return (
@@ -172,7 +194,7 @@ export default function PrintSettingsDialog({
               Print settings
             </h2>
             <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-              {rowCount.toLocaleString()} {twoSided ? "two-sided cards" : "cards"} ·{" "}
+              {cardCount.toLocaleString()} {twoSided ? "two-sided cards" : "cards"} ·{" "}
               {round(card.widthMm)} × {round(card.heightMm)} mm
             </p>
           </div>
@@ -189,6 +211,48 @@ export default function PrintSettingsDialog({
 
         <div className="grid flex-1 gap-6 overflow-y-auto px-6 pb-6 md:grid-cols-[1fr_260px]">
           <div className="space-y-4">
+            <Segmented
+              label="Cards to make"
+              value={range.mode}
+              onChange={(mode) => setRange((previous) => ({ ...previous, mode }))}
+              options={[
+                { value: "all", label: `All ${rowCount.toLocaleString()} rows` },
+                { value: "some", label: "Choose rows" },
+              ]}
+            />
+            {someRows && (
+              <div>
+                <div className="grid grid-cols-2 gap-3">
+                  <NumberField
+                    label="From row"
+                    unit={`of ${rowCount.toLocaleString()}`}
+                    step={1}
+                    digits={0}
+                    min={1}
+                    max={rowCount}
+                    value={range.from}
+                    onChange={(value) => setRange((previous) => ({ ...previous, from: Math.round(value) }))}
+                  />
+                  <NumberField
+                    label="To row"
+                    unit={`of ${rowCount.toLocaleString()}`}
+                    step={1}
+                    digits={0}
+                    min={1}
+                    max={rowCount}
+                    value={range.to}
+                    onChange={(value) => setRange((previous) => ({ ...previous, to: Math.round(value) }))}
+                  />
+                </div>
+                {!rangeError && (
+                  <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
+                    From {describeRow(range.from)} to {describeRow(range.to)}. Row 1 is the first row under the
+                    column names. Files keep their row numbers, so you can make the rest later.
+                  </p>
+                )}
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-3">
               <SelectField
                 label="Paper"
@@ -361,14 +425,14 @@ export default function PrintSettingsDialog({
 
           <div className="space-y-3">
             <PagePreview layout={layout} card={card} twoSided={twoSided} />
-            {layout.error ? (
+            {error ? (
               <p
                 role="alert"
                 className="flex gap-2 rounded-2xl p-3 text-sm"
                 style={{ background: "#FBEAE7", color: "#8A2F22" }}
               >
                 <AlertTriangle size={18} className="shrink-0" />
-                {layout.error}
+                {error}
               </p>
             ) : (
               <p className="text-center text-sm" style={{ color: "var(--heading)" }}>
@@ -399,13 +463,13 @@ export default function PrintSettingsDialog({
           </button>
           <button
             type="button"
-            disabled={Boolean(layout.error)}
-            onClick={() => onGenerate(settings)}
+            disabled={Boolean(error)}
+            onClick={() => onGenerate(settings, someRows ? { from: range.from, to: range.to } : null)}
             className="flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50"
             style={{ background: "var(--primary)", boxShadow: "var(--shadow-md)" }}
           >
             <Sparkles size={16} />
-            Generate {rowCount.toLocaleString()} {rowCount === 1 ? "card" : "cards"}
+            Generate {cardCount.toLocaleString()} {cardCount === 1 ? "card" : "cards"}
           </button>
         </div>
       </div>

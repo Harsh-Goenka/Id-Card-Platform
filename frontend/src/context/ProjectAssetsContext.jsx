@@ -255,8 +255,8 @@ export function ProjectAssetsProvider({ children }) {
   );
 
   const addSpreadsheet = useCallback(
-    async (file) => {
-      const result = await importSpreadsheet(projectId, file);
+    async (file, choice) => {
+      const result = await importSpreadsheet(projectId, file, choice);
       setPreviewIndex(0);
       await afterImport(await getMeta(projectId));
       return result;

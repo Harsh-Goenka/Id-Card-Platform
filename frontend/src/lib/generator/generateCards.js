@@ -302,7 +302,7 @@ const safeName = (value) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
 
-const labelColumn = (objects) =>
+export const labelColumn = (objects) =>
   objects.find((object) => object.type === "image" && object.binding)?.binding ||
   objects.find((object) => object.type !== "image" && object.binding)?.binding ||
   null;
@@ -314,6 +314,7 @@ const labelColumn = (objects) =>
  * card: { width, height } in pixels, plus widthMm, heightMm and dpi
  * sides: [{ name: "front", objects, template }, { name: "back", ... }]
  * print: print sheet settings (see DEFAULT_PRINT)
+ * firstNumber: spreadsheet row number of rows[0], used in file names (1 = first row)
  * onProgress({ done, total, missingPhotos, badCodes })
  */
 export const generateCards = async ({
@@ -321,6 +322,7 @@ export const generateCards = async ({
   card,
   sides,
   rows,
+  firstNumber = 1,
   print = DEFAULT_PRINT,
   destination,
   onProgress = () => {},
@@ -402,7 +404,9 @@ export const generateCards = async ({
     renderer = await createMainThreadRenderer(init);
   }
 
-  const digits = Math.max(4, String(total).length);
+  // Files keep their spreadsheet row number, so a range of rows 101-150
+  // gives 0101-...jpg to 0150-...jpg.
+  const digits = Math.max(4, String(firstNumber + total - 1).length);
   const column = labelColumn(sides.flatMap((side) => side.objects));
   const twoSided = sides.length > 1;
   const results = new Map();
@@ -440,7 +444,7 @@ export const generateCards = async ({
           results.delete(nextToWrite);
 
           const label = column ? safeName(cellText(rows[nextToWrite], column)) : "";
-          const base = `cards/${String(nextToWrite + 1).padStart(digits, "0")}${label ? `-${label}` : ""}`;
+          const base = `cards/${String(firstNumber + nextToWrite).padStart(digits, "0")}${label ? `-${label}` : ""}`;
 
           images.forEach((bytes, side) => {
             addFile(twoSided ? `${base}-${sides[side].name}.jpg` : `${base}.jpg`, bytes);
