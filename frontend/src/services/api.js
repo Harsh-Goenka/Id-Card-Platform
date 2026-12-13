@@ -3,10 +3,10 @@ import axios from "axios";
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL + "/api",
   withCredentials: true,
+  timeout: 90_000, // the free server can take up to a minute to wake
 });
 
 api.interceptors.request.use((config) => {
-
   const token = localStorage.getItem("accessToken");
 
   if (token) {
@@ -14,58 +14,65 @@ api.interceptors.request.use((config) => {
   }
 
   return config;
-
 });
 
-api.interceptors.response.use(
+// One refresh at a time: requests that fail together wait for the same one.
+let refreshing = null;
 
-  (response) => response,
-
-  async (error) => {
-
-    const originalRequest = error.config;
-
-    // Never try to refresh when the refresh request itself fails
-    if (
-      error.response?.status === 401 &&
-      !originalRequest._retry &&
-      !originalRequest.url?.includes("/auth/login") &&
-      !originalRequest.url?.includes("/auth/refresh")
-    ) {
-
-      originalRequest._retry = true;
-
-      try {
-
-        const response = await api.post("/auth/refresh");
-
-        const accessToken =
-          response.data.data.accessToken;
-
-        localStorage.setItem(
-          "accessToken",
-          accessToken
-        );
-
-        originalRequest.headers.Authorization =
-          `Bearer ${accessToken}`;
-
-        return api(originalRequest);
-
-      } catch (refreshError) {
-
-        localStorage.removeItem("accessToken");
-
-        window.location.href = "/login";
-
-        return Promise.reject(refreshError);
-      }
-    }
-
-    return Promise.reject(error);
-
+const refreshAccessToken = () => {
+  if (!refreshing) {
+    refreshing = api
+      .post("/auth/refresh", null, { _skipRefresh: true })
+      .then((response) => {
+        const { accessToken } = response.data.data;
+        localStorage.setItem("accessToken", accessToken);
+        return accessToken;
+      })
+      .finally(() => {
+        refreshing = null;
+      });
   }
 
+  return refreshing;
+};
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const original = error.config;
+
+    const canRefresh =
+      error.response?.status === 401 &&
+      original &&
+      !original._retry &&
+      !original._skipRefresh &&
+      !original.url?.includes("/auth/login") &&
+      !original.url?.includes("/auth/google");
+
+    if (!canRefresh) {
+      return Promise.reject(error);
+    }
+
+    original._retry = true;
+
+    try {
+      const accessToken = await refreshAccessToken();
+      original.headers.Authorization = `Bearer ${accessToken}`;
+      return api(original);
+    } catch (refreshError) {
+      // Only a rejected refresh token means the session is over; a network
+      // problem leaves the user signed in.
+      if (refreshError.response?.status === 401) {
+        localStorage.removeItem("accessToken");
+
+        if (!["/login", "/register", "/"].includes(window.location.pathname)) {
+          window.location.assign("/login");
+        }
+      }
+
+      return Promise.reject(refreshError);
+    }
+  }
 );
 
 export default api;

@@ -40,17 +40,15 @@ export const protect =
       }
 
       const decoded =
-        jwt.verify(
-          token,
-          env
-            .JWT_ACCESS_SECRET
-        );
+        jwt.verify(token, env.JWT_ACCESS_SECRET, {
+          algorithms: ["HS256"],
+        });
 
       const user =
         await User.findById(
           decoded.id
         ).select(
-          "-password -refreshToken"
+          "-password"
         );
 
       if (!user) {

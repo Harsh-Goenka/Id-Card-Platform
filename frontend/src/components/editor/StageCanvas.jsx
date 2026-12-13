@@ -1,37 +1,21 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Stage, Layer, Rect, Image } from "react-konva";
 import ObjectLayer from "./ObjectLayer";
 import SelectionTransformer from "./SelectionTransformer";
 import { useEditor } from "../../context/EditorContext";
+import { useProjectAssets } from "../../context/ProjectAssetsContext";
 
 export default function StageCanvas({ canvas }) {
   const stageRef = useRef(null);
-  const [background, setBackground] = useState(null);
-
+ 
   const {
-    project,
     clearSelection,
     copySelectedObject,
     pasteClipboard,
     duplicateSelectedObject,
   } = useEditor();
 
-  useEffect(() => {
-    setBackground(null);
-    if (
-      !project?.template?.front?.uploaded ||
-      !project?.template?.front?.fileName
-    ) {
-      return;
-    }
-    const image = new window.Image();
-    image.crossOrigin = "anonymous";
-   image.src =
-  `${import.meta.env.VITE_API_URL}/storage/${project.storage.folderName}/template/${project.template.front.fileName}?t=${Date.now()}`;
-    image.onload = () => {
-      setBackground(image);
-    };
-  }, [project]);
+  const { background } = useProjectAssets();
 
   useEffect(() => {
     const handleKeyDown = (event) => {

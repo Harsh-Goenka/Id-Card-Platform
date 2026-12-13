@@ -13,6 +13,7 @@ export const generateAccessToken =
 
       {
         expiresIn: "15m",
+        algorithm: "HS256",
       }
     );
 
@@ -30,6 +31,7 @@ export const generateRefreshToken =
 
       {
         expiresIn: "7d",
+        algorithm: "HS256",
       }
     );
 

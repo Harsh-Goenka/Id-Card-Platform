@@ -1,825 +1,269 @@
 import { useRef, useState } from "react";
-
 import { toast } from "sonner";
-
 import {
-  createTextObject,
-  createImageObject,
-} from "../../utils/objectFactory";
-
-import {
-  uploadFrontTemplate,
-  uploadBackTemplate,
-  uploadExcel,
-  uploadPhotosZip,
-} from "../../services/upload.service";
+  CheckCircle2,
+  FileSpreadsheet,
+  ImageIcon,
+  LayoutTemplate,
+  Loader2,
+  ShieldCheck,
+  Type,
+  UserSquare2,
+} from "lucide-react";
 
 import { useEditor } from "../../context/EditorContext";
-
-export default function LeftSidebar() {
-
-  const {
-
-    addObject,
-
-    project,
-
-    setProject,
-
-  } = useEditor();
-
-  const frontTemplateRef =
-    useRef(null);
-
-  const backTemplateRef =
-    useRef(null);
-
-  const excelRef =
-    useRef(null);
-
-  const photosRef =
-    useRef(null);
-
-  const [
-
-    uploading,
-
-    setUploading,
-
-  ] = useState({
-
-    front: false,
-
-    back: false,
-
-    excel: false,
-
-    photos: false,
-
-  });
-
-  const validateImage =
-    (file) => {
-
-      if (!file)
-        return false;
-
-      const allowed = [
-
-        "image/png",
-
-        "image/jpeg",
-
-        "image/jpg",
-
-      ];
-
-      if (
-
-        !allowed.includes(
-          file.type
-        )
-
-      ) {
-
-        toast.error(
-
-          "Only PNG/JPG/JPEG allowed"
-
-        );
-
-        return false;
-
-      }
-
-      return true;
-
-    };
-
-  const validateExcel =
-    (file) => {
-
-      if (!file)
-        return false;
-
-      const allowed = [
-
-        "application/vnd.ms-excel",
-
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-
-      ];
-
-      if (
-
-        !allowed.includes(
-          file.type
-        )
-
-      ) {
-
-        toast.error(
-
-          "Only Excel files allowed"
-
-        );
-
-        return false;
-
-      }
-
-      return true;
-
-    };
-
-  const validateZip =
-    (file) => {
-
-      if (!file)
-        return false;
-
-      if (
-
-        file.type !==
-          "application/zip" &&
-
-        !file.name
-          .toLowerCase()
-          .endsWith(".zip")
-
-      ) {
-
-        toast.error(
-
-          "Only ZIP files allowed"
-
-        );
-
-        return false;
-
-      }
-
-      return true;
-
-    };
-
-  const handleFrontTemplate =
-    async (event) => {
-
-      const file =
-        event.target.files?.[0];
-
-      if (
-
-        !validateImage(file)
-
-      )
-
-        return;
-
-      try {
-
-        setUploading(
-
-          (previous) => ({
-
-            ...previous,
-
-            front: true,
-
-          })
-
-        );
-
-        const response =
-          await uploadFrontTemplate(
-
-            project._id,
-
-            file
-
-          );
-
-        setProject(
-
-          response.data
-
-        );
-
-        toast.success(
-
-          "Front template uploaded"
-
-        );
-
-      }
-
-      catch (error) {
-
-        toast.error(
-
-          error.response?.data
-            ?.message ||
-
-          "Upload failed"
-
-        );
-
-      }
-
-      finally {
-
-        setUploading(
-
-          (previous) => ({
-
-            ...previous,
-
-            front: false,
-
-          })
-
-        );
-
-        event.target.value =
-          "";
-
-      }
-
-    };
-
-  const handleBackTemplate =
-    async (event) => {
-
-      const file =
-        event.target.files?.[0];
-
-      if (
-
-        !validateImage(file)
-
-      )
-
-        return;
-
-      try {
-
-        setUploading(
-
-          (previous) => ({
-
-            ...previous,
-
-            back: true,
-
-          })
-
-        );
-
-        const response =
-          await uploadBackTemplate(
-
-            project._id,
-
-            file
-
-          );
-
-        setProject(
-
-          response.data
-
-        );
-
-        toast.success(
-
-          "Back template uploaded"
-
-        );
-
-      }
-
-      catch (error) {
-
-        toast.error(
-
-          error.response?.data
-            ?.message ||
-
-          "Upload failed"
-
-        );
-
-      }
-
-      finally {
-
-        setUploading(
-
-          (previous) => ({
-
-            ...previous,
-
-            back: false,
-
-          })
-
-        );
-
-        event.target.value =
-          "";
-
-      }
-
-    };
-    
-
-  const handleExcel =
-    async (event) => {
-
-      const file =
-        event.target.files?.[0];
-
-      if (
-
-        !validateExcel(file)
-
-      )
-
-        return;
-
-      try {
-
-        setUploading(
-
-          (previous) => ({
-
-            ...previous,
-
-            excel: true,
-
-          })
-
-        );
-
-        const response =
-          await uploadExcel(
-
-            project._id,
-
-            file
-
-          );
-
-        setProject(
-
-          response.data
-
-        );
-
-        toast.success(
-
-          "Excel uploaded successfully"
-
-        );
-
-      }
-
-      catch (error) {
-
-        toast.error(
-
-          error.response?.data
-            ?.message ||
-
-          "Excel upload failed"
-
-        );
-
-      }
-
-      finally {
-
-        setUploading(
-
-          (previous) => ({
-
-            ...previous,
-
-            excel: false,
-
-          })
-
-        );
-
-        event.target.value =
-          "";
-
-      }
-
-    };
-
-  const handlePhotos=
-  async(event)=>{
-
-    const file=
-      event.target.files?.[0];
-
-    if(
-      !validateZip(file)
-    )
-      return;
-
-    try{
-
-      setUploading(
-        previous=>({
-          ...previous,
-          photos:true,
-        })
-      );
-
-      // const response=
-      //   await uploadPhotosZip(
-      //     project._id,
-      //     file
-      //   );
-
-      // setProject(
-      //   response.data
-      // );
-     
-
-const response=
-  await uploadPhotosZip(
-    project._id,
-    file
-  );
-
-
-
-setProject(
-  response.data
-);//checking
-
-      toast.success(
-        `${response.data.photos.count} photos uploaded successfully`
-      );
-      
-
-    }
-    catch(error){
-
-      toast.error(
-
-        error.response?.data?.message ||
-
-        "ZIP upload failed"
-
-      );
-
-    }
-    finally{
-
-      setUploading(
-        previous=>({
-          ...previous,
-          photos:false,
-        })
-      );
-
-      event.target.value="";
-
-    }
-
-};
-
- const renderStatus=
-  (
-    uploaded,
-    loading,
-    count
-  )=>{
-
-    if(loading){
-
-      return(
-        <span className="text-blue-600">
-          Uploading...
-        </span>
-      );
-
-    }
-
-    if(uploaded){
-
-      return(
-        <span className="text-green-600">
-          {
-            count>0
-              ? `Uploaded (${count} photos)`
-              : "Uploaded"
-          }
-        </span>
-      );
-
-    }
-
-    return(
-      <span className="text-gray-400">
-        Not Uploaded
+import { useProjectAssets } from "../../context/ProjectAssetsContext";
+import { createImageObject, createTextObject } from "../../utils/objectFactory";
+import {
+  PHOTOS_ACCEPT,
+  SPREADSHEET_ACCEPT,
+  TEMPLATE_ACCEPT,
+} from "../../lib/assets/importAssets";
+
+function AddButton({ icon: Icon, label, hint, onClick, tone }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-white transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0"
+      style={{ background: tone, boxShadow: "var(--shadow-sm)" }}
+    >
+      <Icon size={18} />
+      <span className="flex-1">
+        <span className="block text-sm font-semibold">{label}</span>
+        <span className="block text-xs opacity-80">{hint}</span>
       </span>
-    );
+      <span aria-hidden="true" className="text-lg">
+        +
+      </span>
+    </button>
+  );
+}
 
-};
+function FileRow({ icon: Icon, title, description, accept, multiple, loaded, detail, elsewhere, busy, onFiles, readOnly }) {
+  const inputRef = useRef(null);
 
   return (
-
-<aside
-  className="w-72 overflow-y-auto border-r"
-  style={{
-    background: "var(--surface)",
-    borderColor: "var(--border)",
-  }}
->
-      <div className="space-y-8 p-6">
-
-        
-         <div>
-
-  <h2
-    className="text-lg font-semibold"
-    style={{
-      color: "var(--heading)",
-    }}
-  >
-    Objects
-  </h2>
-
-  <p
-    className="mt-1 text-sm"
-    style={{
-      color: "var(--muted)",
-    }}
-  >
-    Add elements to your card.
-  </p>
-
-</div>
-
-        <button
-
-          onClick={() =>
-
-            addObject(
-
-              createTextObject()
-
-            )
-
-          }
-
-className="mb-3 flex w-full items-center justify-between rounded-2xl px-5 py-4 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0"style={{
-  
-  background: "var(--primary)",
-  color: "white",
-  boxShadow: "var(--shadow-sm)",
-}}
-        >
-
-          <>
-  <span>Add Text</span>
-  <span className="text-lg">＋</span>
-</>
-
-        </button>
-
-        <button
-
-          onClick={() =>
-
-            addObject(
-
-              createImageObject()
-
-            )
-
-          }
-
-className="flex w-full items-center justify-between rounded-2xl px-5 py-4 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0" style={{
-  background: "#6E7F6A",
-  color: "white",
-  boxShadow: "var(--shadow-sm)",
-}}        >
-
-          <>
-  <span>Add Image</span>
-  <span className="text-lg">＋</span>
-</>
-
-        </button>
-
+    <div
+      className="rounded-2xl p-4"
+      style={{ background: "white", border: "1px solid var(--border)" }}
+    >
+      <div className="flex items-start gap-3">
         <div
-  className="my-8 h-px"
-  style={{
-    background: "var(--border)",
-  }}
-/>
-
-        <div>
-
-  <h2
-    className="text-lg font-semibold"
-    style={{
-      color: "var(--heading)",
-    }}
-  >
-    Assets
-  </h2>
-
-  <p
-    className="mt-1 text-sm"
-    style={{
-      color: "var(--muted)",
-    }}
-  >
-    Files used to generate cards.
-  </p>
-
-</div>
-
-
-                <button
-
-          disabled={uploading.front}
-
-          onClick={() =>
-            frontTemplateRef.current.click()
-          }
-
-          className="w-full border rounded py-3 mb-2 hover:bg-gray-100 disabled:opacity-50"
-
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+          style={{ background: "rgba(89,99,87,.10)" }}
         >
-
-          Front Template
-
-        </button>
-
-        <div className="text-xs mb-4">
-
-          {renderStatus(
-
-            project.template.front.uploaded,
-
-            uploading.front
-
-          )}
-
+          <Icon size={18} color="var(--primary)" />
         </div>
-
-        <button
-
-          disabled={uploading.back}
-
-          onClick={() =>
-            backTemplateRef.current.click()
-          }
-
-          className="w-full border rounded py-3 mb-2 hover:bg-gray-100 disabled:opacity-50"
-
-        >
-
-          Back Template
-
-        </button>
-
-        <div className="text-xs mb-4">
-
-          {renderStatus(
-
-            project.template.back.uploaded,
-
-            uploading.back
-
-          )}
-
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-semibold" style={{ color: "var(--heading)" }}>
+              {title}
+            </h3>
+            {loaded && <CheckCircle2 size={14} color="#4F7A63" aria-label="Added" />}
+          </div>
+          <p className="mt-0.5 break-words text-xs" style={{ color: loaded ? "var(--heading)" : "var(--muted)" }}>
+            {busy ? busy : loaded ? detail : elsewhere ? elsewhere : description}
+          </p>
         </div>
-
-        <button
-
-          disabled={uploading.excel}
-
-          onClick={() =>
-            excelRef.current.click()
-          }
-
-          className="w-full border rounded py-3 mb-2 hover:bg-gray-100 disabled:opacity-50"
-
-        >
-
-          Excel File
-
-        </button>
-
-        <div className="text-xs mb-4">
-
-          {renderStatus(
-
-            project.excel.uploaded,
-
-            uploading.excel
-
-          )}
-
-        </div>
-
-        <button
-
-          disabled={uploading.photos}
-
-          onClick={() =>
-            photosRef.current.click()
-          }
-
-          className="w-full border rounded py-3 mb-2 hover:bg-gray-100 disabled:opacity-50"
-
-        >
-
-          Photos ZIP
-
-        </button>
-
-        <div className="text-xs">
-
-          {renderStatus(
-            project.photos.uploaded,
-            uploading.photos,
-            project.photos.count
-          )}
-
-        </div>
-
       </div>
 
-      <input
-
-        hidden
-
-        ref={frontTemplateRef}
-
-        type="file"
-
-        accept=".png,.jpg,.jpeg"
-
-        onChange={handleFrontTemplate}
-
-      />
-
-      <input
-
-        hidden
-
-        ref={backTemplateRef}
-
-        type="file"
-
-        accept=".png,.jpg,.jpeg"
-
-        onChange={handleBackTemplate}
-
-      />
-
-      <input
-
-        hidden
-
-        ref={excelRef}
-
-        type="file"
-
-        accept=".xlsx,.xls"
-
-        onChange={handleExcel}
-
-      />
-
-      <input
-
-        hidden
-
-        ref={photosRef}
-
-        type="file"
-
-        accept=".zip"
-
-        onChange={handlePhotos}
-
-      />
-
-    </aside>
-
+      {!readOnly && (
+        <>
+          <button
+            type="button"
+            disabled={Boolean(busy)}
+            onClick={() => inputRef.current?.click()}
+            className="secondary-btn mt-3 flex w-full items-center justify-center gap-2 rounded-xl py-2 text-xs font-semibold disabled:cursor-wait disabled:opacity-60"
+            style={{ color: "var(--heading)" }}
+          >
+            {busy && <Loader2 size={14} className="animate-spin" />}
+            {busy ? "Reading…" : loaded ? "Replace file" : "Choose file"}
+          </button>
+          <input
+            ref={inputRef}
+            hidden
+            type="file"
+            accept={accept}
+            multiple={multiple}
+            onChange={(event) => {
+              const files = Array.from(event.target.files || []);
+              event.target.value = "";
+              if (files.length) {
+                onFiles(files);
+              }
+            }}
+          />
+        </>
+      )}
+    </div>
   );
-
 }
- 
+
+export default function LeftSidebar() {
+  const { project, addObject } = useEditor();
+  const { status, meta, cardPixels, addSpreadsheet, addPhotos, addTemplate } = useProjectAssets();
+  const [busy, setBusy] = useState({});
+
+  const run = async (key, message, task) => {
+    setBusy((previous) => ({ ...previous, [key]: message }));
+
+    try {
+      await task((progress) =>
+        setBusy((previous) => ({ ...previous, [key]: progress }))
+      );
+    } catch (error) {
+      toast.error(error?.message || "That file couldn't be added. Try again.");
+    } finally {
+      setBusy((previous) => ({ ...previous, [key]: null }));
+    }
+  };
+
+  const onSpreadsheet = ([file]) =>
+    run("excel", "Reading spreadsheet…", async () => {
+      const result = await addSpreadsheet(file);
+      toast.success(
+        `${result.rowCount.toLocaleString()} rows and ${result.headers.length} columns added`
+      );
+    });
+
+  const onPhotos = (files) =>
+    run("photos", "Reading photos…", async (progress) => {
+      const result = await addPhotos(files, (count) =>
+        progress(`${count.toLocaleString()} photos read…`)
+      );
+      toast.success(`${result.count.toLocaleString()} photos added`);
+
+      if (result.duplicates.length) {
+        toast.warning(
+          `${result.duplicates.length} photos had the same name as another and were skipped (e.g. ${result.duplicates[0]}).`
+        );
+      }
+    });
+
+  const onTemplate = ([file]) =>
+    run("front", "Reading image…", async () => {
+      const result = await addTemplate("front", file);
+      toast.success("Card background added");
+
+      if (result.warning) {
+        toast.warning(result.warning, { duration: 9000 });
+      }
+    });
+
+  const isSample = Boolean(project.isSample);
+  const loading = status === "loading";
+  const elsewhere = (uploaded, name) =>
+    uploaded && !isSample
+      ? `${name ? `"${name}" was` : "A file was"} added on another device. Add it again to use it here.`
+      : null;
+
+  return (
+    <aside
+      className="editor-panel w-full shrink-0 overflow-y-auto border-r lg:order-first lg:w-72"
+      style={{ background: "var(--surface)", borderColor: "var(--border)" }}
+    >
+      <div className="space-y-6 p-6">
+        <section>
+          <h2 className="text-lg font-semibold" style={{ color: "var(--heading)" }}>
+            Add to card
+          </h2>
+          <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
+            Then link each box to a column.
+          </p>
+          <div className="mt-4 space-y-2">
+            <AddButton
+              icon={Type}
+              label="Text box"
+              hint="Name, ID, course…"
+              tone="var(--primary)"
+              onClick={() => addObject(createTextObject(cardPixels))}
+            />
+            <AddButton
+              icon={UserSquare2}
+              label="Photo box"
+              hint="Matched by file name"
+              tone="#6E7F6A"
+              onClick={() => addObject(createImageObject(cardPixels))}
+            />
+          </div>
+        </section>
+
+        <div className="h-px" style={{ background: "var(--border)" }} />
+
+        <section>
+          <h2 className="text-lg font-semibold" style={{ color: "var(--heading)" }}>
+            Files
+          </h2>
+
+          <p
+            className="mt-2 flex gap-2 rounded-xl p-3 text-xs leading-relaxed"
+            style={{ background: "rgba(89,99,87,.08)", color: "var(--heading)" }}
+          >
+            <ShieldCheck size={16} className="shrink-0" color="var(--primary)" />
+            <span>
+              {isSample
+                ? "Sample files are built in. Your own projects keep files on your device only."
+                : "Your files stay on this device and are never uploaded. Only the card design is saved to your account."}
+            </span>
+          </p>
+
+          {loading ? (
+            <div className="mt-4 flex items-center gap-2 text-sm" style={{ color: "var(--muted)" }}>
+              <Loader2 size={16} className="animate-spin" />
+              {isSample ? "Loading sample files…" : "Loading files…"}
+            </div>
+          ) : status === "error" ? (
+            <p className="mt-4 text-sm" style={{ color: "#A23B2C" }}>
+              Files couldn&apos;t be loaded. Private browsing can block storage: open the site
+              in a normal window and try again.
+            </p>
+          ) : (
+            <div className="mt-4 space-y-3">
+              <FileRow
+                icon={FileSpreadsheet}
+                title="Spreadsheet"
+                description="Excel (.xlsx) or CSV. First row = column names, then one row per card."
+                accept={SPREADSHEET_ACCEPT}
+                loaded={Boolean(meta?.excel)}
+                detail={
+                  meta?.excel &&
+                  `${meta.excel.name} · ${meta.excel.rows.length.toLocaleString()} rows, ${meta.excel.headers.length} columns`
+                }
+                elsewhere={elsewhere(project.excel?.uploaded, project.excel?.originalName)}
+                busy={busy.excel}
+                onFiles={onSpreadsheet}
+                readOnly={isSample}
+              />
+              <FileRow
+                icon={ImageIcon}
+                title="Photos"
+                description="A ZIP, or select the photos. Name each file after its row's ID, e.g. NIT23007.jpg."
+                accept={PHOTOS_ACCEPT}
+                multiple
+                loaded={Boolean(meta?.photos)}
+                detail={meta?.photos && `${meta.photos.count.toLocaleString()} photos`}
+                elsewhere={elsewhere(project.photos?.uploaded)}
+                busy={busy.photos}
+                onFiles={onPhotos}
+                readOnly={isSample}
+              />
+              <FileRow
+                icon={LayoutTemplate}
+                title="Card background"
+                description={`JPG or PNG of the blank card design. Best size: ${cardPixels.width} × ${cardPixels.height} px.`}
+                accept={TEMPLATE_ACCEPT}
+                loaded={Boolean(meta?.template?.front)}
+                detail={meta?.template?.front?.name}
+                elsewhere={elsewhere(project.template?.front?.uploaded, project.template?.front?.originalName)}
+                busy={busy.front}
+                onFiles={onTemplate}
+                readOnly={isSample}
+              />
+            </div>
+          )}
+        </section>
+      </div>
+    </aside>
+  );
+}

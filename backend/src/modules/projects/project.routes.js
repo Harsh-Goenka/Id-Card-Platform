@@ -12,6 +12,10 @@ import {
 
   updateLayout,
 
+  openSample,
+
+  updateAssets,
+
 } from "./project.controller.js";
 
 import {
@@ -44,8 +48,11 @@ router
 
   );
 
-router.get(
+router.post("/sample", protect, openSample);
 
+router.patch("/:id/assets", protect, updateAssets);
+
+router.get(
   "/:id",
 
   protect,

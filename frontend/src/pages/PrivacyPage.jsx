@@ -6,23 +6,24 @@ const SECTIONS = [
     title: "What we collect",
     body: [
       "Account details: your name and email address. If you sign in with Google, we also receive your Google account ID and profile picture. We never see your Google password.",
-      "Project files you upload: spreadsheets, photos and card templates, along with the card layouts you design.",
+      "Your card designs: box positions, fonts and colours, the column names of your spreadsheet, and file names and counts (never the files themselves).",
       "Basic technical logs (such as request times and errors) needed to keep the service running.",
     ],
   },
   {
     title: "How we use it",
     body: [
-      "Only to provide Card Engine: signing you in, storing your projects and generating your ID cards.",
+      "Only to provide Card Engine: signing you in and saving your card designs.",
+      "Spreadsheets, photos and templates stay on your device. They are read and turned into cards inside your browser and are never uploaded to our servers.",
       "We do not sell your data, show ads, or share it with third parties, except the hosting providers that run the service.",
     ],
   },
   {
     title: "How long we keep it",
     body: [
-      "Uploaded spreadsheets and photos are cleared from our servers when you log out. Generated cards are deleted right after your download finishes.",
-      "Guest accounts created with “Try Live Demo” are deleted automatically, along with their files, after 24 hours.",
-      "You can delete any project at any time from your dashboard.",
+      "Files you add are kept in your browser's storage on this device so your projects reopen ready to use. Clearing your browser data removes them.",
+      "Generated cards are saved straight to your device; we never receive a copy.",
+      "Deleting a project removes its design from your account and its files from this device.",
     ],
   },
   {

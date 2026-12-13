@@ -334,6 +334,11 @@ const projectSchema =
 
         },
 
+        rowCount: {
+          type: Number,
+          default: 0,
+        },
+
       },
       photos: {
         uploaded: {

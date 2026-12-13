@@ -6,7 +6,10 @@ import {
   createProject,
   getProjects,
   deleteProject,
+  openSampleProject,
 } from "../services/project.service";
+import { deleteProjectFiles } from "../lib/storage/localProjectStore";
+import SampleProjectCard from "../components/dashboard/SampleProjectCard";
 
 import DashboardHeader from "../components/dashboard/DashboardHeader";
 import CreateProjectCard from "../components/dashboard/CreateProjectCard";
@@ -25,6 +28,21 @@ export default function DashboardPage() {
 
   const [openModal, setOpenModal] =
     useState(false);
+
+  const [openingSample, setOpeningSample] =
+    useState(false);
+
+  const handleOpenSample = async () => {
+    setOpeningSample(true);
+
+    try {
+      const response = await openSampleProject();
+      navigate(`/projects/${response.data._id}`);
+    } catch {
+      toast.error("The live demo couldn't be opened. Try again in a moment.");
+      setOpeningSample(false);
+    }
+  };
 
   useEffect(() => {
 
@@ -121,6 +139,8 @@ export default function DashboardPage() {
         projectId
       );
 
+      deleteProjectFiles(projectId).catch(() => {});
+
       setProjects((previous) =>
         previous.filter(
           (project) =>
@@ -132,7 +152,7 @@ export default function DashboardPage() {
         "Project deleted"
       );
 
-    } catch (error) {
+    } catch {
 
       toast.error(
         "Unable to delete project"
@@ -141,20 +161,19 @@ export default function DashboardPage() {
     }
 
 };
-const totalProjects =
-  projects.length;
+// The live demo has its own banner, so it isn't counted or listed.
+const ownProjects =
+  projects.filter((project) => !project.isSample);
 
+const totalProjects =
+  ownProjects.length;
+
+// "Active" = has its data added; "Draft" = design only so far.
 const activeProjects =
-  projects.filter(
-    project =>
-      project.status === "active"
-  ).length;
+  ownProjects.filter((project) => project.excel?.uploaded).length;
 
 const draftProjects =
-  projects.filter(
-    project =>
-      project.status === "draft"
-  ).length;
+  totalProjects - activeProjects;
 
 const defaultCardSize = "54 x 86 mm";
   if (loading) {
@@ -324,11 +343,16 @@ const defaultCardSize = "54 x 86 mm";
 
     />
 
+    <SampleProjectCard
+      onClick={handleOpenSample}
+      loading={openingSample}
+    />
+
     <div className="mt-12">
 
       <ProjectList
 
-        projects={projects}
+        projects={ownProjects}
 
         onDelete={
           handleDeleteProject

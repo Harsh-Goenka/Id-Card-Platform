@@ -52,9 +52,11 @@ const userSchema = new mongoose.Schema(
       default: true,
     },
 
-    refreshToken: {
-      type: String,
-      default: null,
+    // SHA-256 hashes of active refresh tokens, one per signed-in device.
+    refreshTokens: {
+      type: [String],
+      default: [],
+      select: false,
     },
 
     // Set once the account has been given its sample project.

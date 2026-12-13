@@ -1,59 +1,8 @@
-import TextObject from "./TextObject";
-import ImageObject from "./ImageObject";
-
+import CardObject from "./CardObject";
 import { useEditor } from "../../context/EditorContext";
 
 export default function ObjectLayer() {
+  const { objects } = useEditor();
 
-  const { objects } =
-    useEditor();
-
-  return (
-
-    <>
-
-      {objects.map((object) => {
-
-        switch (object.type) {
-
-          case "text":
-
-            return (
-
-              <TextObject
-
-                key={object.id}
-
-                object={object}
-
-              />
-
-            );
-
-          case "image":
-
-            return (
-
-              <ImageObject
-
-                key={object.id}
-
-                object={object}
-
-              />
-
-            );
-
-          default:
-
-            return null;
-
-        }
-
-      })}
-
-    </>
-
-  );
-
+  return objects.map((object) => <CardObject key={object.id} object={object} />);
 }

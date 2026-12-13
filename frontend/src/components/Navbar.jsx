@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import {
   Menu,
   X,
 } from "lucide-react";
 
 export default function Navbar() {
+
+  const { user } = useAuth();
 
   const [scrolled, setScrolled] =
     useState(false);
@@ -273,7 +276,11 @@ const scrollToSection = (id) => {
 
           <div className="hidden items-center gap-3 lg:flex">
 
-            <Link
+            {user ? (
+<Link to="/dashboard" className="rounded-full px-6 py-3 font-medium transition" style={{ background: "var(--primary)", color: "white", boxShadow: "var(--shadow-md)" }}>Open dashboard</Link>
+) : (
+<>
+<Link
 
               to="/login"
 
@@ -320,6 +327,8 @@ const scrollToSection = (id) => {
               Register
 
             </Link>
+</>
+)}
 
           </div>
 
@@ -426,7 +435,11 @@ const scrollToSection = (id) => {
 
       <div className="mt-6 flex gap-3">
 
-        <Link
+        {user ? (
+<Link to="/dashboard" className="flex-1 rounded-xl py-3 text-center" style={{ background: "var(--primary)", color: "white", boxShadow: "var(--shadow-md)" }}>Open dashboard</Link>
+) : (
+<>
+<Link
 
           to="/login"
 
@@ -461,6 +474,8 @@ const scrollToSection = (id) => {
           Register
 
         </Link>
+</>
+)}
 
       </div>
 

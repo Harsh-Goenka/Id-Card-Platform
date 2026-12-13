@@ -1,9 +1,9 @@
 /**
  * Generates the assets used by the sample ("demo") project:
  *
- *   demo/students.xlsx        – student records (all values stored as text)
- *   demo/template-front.jpg   – card background design (54 x 86 mm @ 300 DPI)
- *   demo/photos/<ID>.jpg      – illustrated avatars, named after the Student ID
+ *   frontend/public/demo/students.xlsx        – student records (all values stored as text)
+ *   frontend/public/demo/template-front.jpg   – card background design (54 x 86 mm @ 300 DPI)
+ *   frontend/public/demo/photos/<ID>.jpg      – illustrated avatars, named after the Student ID
  *
  * All people are fictional and all photos are drawn illustrations.
  *
@@ -25,7 +25,7 @@ import {
 } from "../src/modules/demo/demo.layout.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DEMO_DIR = path.join(__dirname, "..", "demo");
+const DEMO_DIR = path.join(__dirname, "..", "..", "frontend", "public", "demo");
 const PHOTOS_DIR = path.join(DEMO_DIR, "photos");
 
 const FONT = "Arial, Helvetica, sans-serif";

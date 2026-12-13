@@ -52,7 +52,7 @@ const text = (id, fields) => ({
   rotation: 0,
   binding: "",
   staticText: "",
-  fontFamily: "Arial",
+  fontFamily: "Inter",
   bold: false,
   italic: false,
   underline: false,

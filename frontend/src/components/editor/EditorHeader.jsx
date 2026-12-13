@@ -1,6 +1,5 @@
 import { useEditor } from "../../context/EditorContext";
-import { generateProject } from "../../services/generation.service";
-import { useState } from "react";
+import { useProjectAssets } from "../../context/ProjectAssetsContext";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -10,71 +9,28 @@ import {
   Circle,
 } from "lucide-react";
 
-export default function EditorHeader({ onGenerationChange }) {
+export default function EditorHeader({ onGenerate, generating }) {
   const {
     project,
     saveProject,
     dirty,
     saving,
-    objects, // Context arrays track properties
   } = useEditor();
+  const { rowCount } = useProjectAssets();
 
   const navigate = useNavigate();
 
-  const [localGenerating, setLocalGenerating] = useState(false);
-
-  async function handleGenerate() {
-    try {
-      // Initialize freeze view state with default values
-      setLocalGenerating(true);
-      onGenerationChange({
-        isGenerating: true,
-        completed: 0,
-        total: project?.excel?.rowCount || 100 // Safe default fallback metrics boundary
-      });
-
-      // Trigger the backend engine generation workflow
-      const response = await generateProject(project._id);
-
-      // Handle file download if the service doesn't trigger it globally automatically
-      if (response && response.data) {
-        const url = window.URL.createObjectURL(new Blob([response.data]));
-        const link = document.createElement('a');
-        link.href = url;
-        link.setAttribute('download', `${project.name.toLowerCase().replace(/\s+/g, '-')}-id-cards.zip`);
-        document.body.appendChild(link);
-        link.click();
-        link.parentNode.removeChild(link);
-      }
-
-      // Generation successful: simulate filling progress to completion safely before closure
-      onGenerationChange(prev => ({ ...prev, completed: prev.total }));
-
-    } catch (error) {
-      console.error(error);
-      alert("Generation failed.");
-    } finally {
-      // Unfreeze interaction windows safely
-      setLocalGenerating(false);
-      onGenerationChange({
-        isGenerating: false,
-        completed: 0,
-        total: 0
-      });
-    }
-  }
-
   return (
     <header
-      className="border-b px-8 py-3"
+      className="border-b px-4 py-3 sm:px-8"
       style={{
         background: "var(--surface)",
         borderColor: "var(--border)",
       }}
     >
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         {/* LEFT */}
-        <div className="flex items-center gap-5">
+        <div className="flex min-w-0 items-center gap-4">
           <button
             type="button"
             onClick={() => navigate("/dashboard")}
@@ -94,7 +50,7 @@ export default function EditorHeader({ onGenerationChange }) {
         <div>
           <div className="flex items-center gap-3">
             <h1 
-              className="text-3xl font-black tracking-tight bg-gradient-to-r from-[var(--heading)] to-[var(--primary)] bg-clip-text text-transparent"
+              className="truncate text-xl font-black tracking-tight sm:text-3xl bg-gradient-to-r from-[var(--heading)] to-[var(--primary)] bg-clip-text text-transparent"
             >
               {project.name}
             </h1>
@@ -110,7 +66,7 @@ export default function EditorHeader({ onGenerationChange }) {
           </div>
           {project.isSample && (
             <p
-              className="mt-1 flex items-center gap-1.5 text-sm"
+              className="mt-1 hidden items-center gap-1.5 text-sm md:flex"
               style={{
                 color: "var(--muted)",
               }}
@@ -120,14 +76,14 @@ export default function EditorHeader({ onGenerationChange }) {
               <span className="font-semibold" style={{ color: "var(--heading)" }}>
                 Generate
               </span>{" "}
-              to export {project.photos?.count || 24} print-ready cards, or edit any field first.
+              to make {rowCount || 24} print-ready cards, or change the design first.
             </p>
           )}
         </div>
         </div>
 
         {/* RIGHT */}
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-2 sm:gap-4">
           {/* Save Status */}
           <div
             className="flex items-center gap-2 rounded-full px-4 py-2"
@@ -155,8 +111,8 @@ export default function EditorHeader({ onGenerationChange }) {
           {/* Save */}
           <button
             onClick={saveProject}
-            disabled={saving || !dirty || localGenerating}
-            className="flex items-center gap-2 rounded-2xl px-5 py-3 transition disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={saving || !dirty || generating}
+            className="hidden items-center gap-2 rounded-2xl px-5 py-3 transition sm:flex disabled:cursor-not-allowed disabled:opacity-40"
             style={{
               border: "1px solid var(--border)",
               background: "white",
@@ -169,8 +125,9 @@ export default function EditorHeader({ onGenerationChange }) {
 
           {/* Generate */}
           <button
-            onClick={handleGenerate}
-            disabled={localGenerating}
+            onClick={onGenerate}
+            disabled={generating}
+            title={rowCount ? `Make ${rowCount} cards` : "Add a spreadsheet first"}
             className="flex items-center gap-2 rounded-2xl px-6 py-3 text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
             style={{
               background: "var(--primary)",
@@ -178,7 +135,7 @@ export default function EditorHeader({ onGenerationChange }) {
             }}
           >
             <Sparkles size={18} />
-            Generate
+            Generate{rowCount ? ` ${rowCount.toLocaleString()}` : ""}
           </button>
         </div>
       </div>

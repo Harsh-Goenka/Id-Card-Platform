@@ -112,3 +112,16 @@ export const saveLayoutOnExit =
       }
     ).catch(() => {});
 };
+
+// Returns the user's sample project, creating it the first time.
+export const openSampleProject = async () => {
+  const response = await api.post("/projects/sample");
+  return response.data;
+};
+
+// Records which files are loaded (names, column headers, counts only:
+// the files themselves stay on the user's device).
+export const saveAssetInfo = async (projectId, info) => {
+  const response = await api.patch(`/projects/${projectId}/assets`, info);
+  return response.data;
+};

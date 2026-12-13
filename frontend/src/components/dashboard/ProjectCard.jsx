@@ -89,18 +89,6 @@ export default function ProjectCard({
 
             </h2>
 
-            {project.isSample && (
-              <span
-                className="mt-2 inline-flex rounded-full px-3 py-1 text-xs font-semibold"
-                style={{
-                  background:"rgba(198,185,167,.25)",
-                  color:"var(--primary)",
-                }}
-              >
-                Sample project · ready to generate
-              </span>
-            )}
-
             <p
 
               className="mt-2 flex items-center gap-2 text-sm capitalize"

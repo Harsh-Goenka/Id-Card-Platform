@@ -1,10 +1,6 @@
 import { Project } from "./project.model.js";
 import mongoose from "mongoose";
 
-import {
-  createProjectWorkspace,
-  deleteProjectWorkspace,
-} from "../../services/storage.service.js";
 
 import crypto from "crypto";
 import AppError from "../../utils/AppError.js";
@@ -19,10 +15,6 @@ export const createProject =
       crypto.randomUUID();
 
     try {
-
-      await createProjectWorkspace(
-        folderName
-      );
 
       const project =
         await Project.create({
@@ -55,16 +47,8 @@ export const createProject =
       return project;
 
     } catch (error) {
-
-      await deleteProjectWorkspace(
-        folderName
-      );
-
-      throw new AppError(
-        error.message,
-        500
-      );
-
+      console.error("Project creation failed:", error);
+      throw new AppError("Unable to create project", 500);
     }
 
 };
@@ -139,25 +123,7 @@ export const deleteProject =
 
     }
 
-    const folderName =
-      project.storage.folderName;
-
     await project.deleteOne();
-
-    try {
-
-      await deleteProjectWorkspace(
-
-        folderName
-
-      );
-
-    } catch (error) {
-
-      if (process.env.NODE_ENV !== "production") {
-  console.error(error);
-}
-    }
 
 };
 
@@ -239,4 +205,45 @@ export const saveLayout =
 
     return project.layout;
 
+};
+
+const clean = (value, max = 200) =>
+  typeof value === "string" ? value.slice(0, max) : "";
+
+/**
+ * Records which files the user has loaded for a project. The files stay on
+ * the user's device; only names, column headers and counts are stored, so
+ * the editor can show field bindings on any device.
+ */
+export const saveAssetInfo = async (userId, projectId, info = {}) => {
+  const project = await findProjectForUser(userId, projectId);
+
+  if (info.excel) {
+    const headers = Array.isArray(info.excel.headers)
+      ? info.excel.headers.map((header) => clean(String(header))).slice(0, 200)
+      : [];
+
+    project.excel.uploaded = Boolean(info.excel.uploaded);
+    project.excel.originalName = clean(info.excel.originalName);
+    project.excel.headers = headers;
+    project.excel.rowCount = Math.max(0, Number(info.excel.rowCount) || 0);
+  }
+
+  if (info.photos) {
+    project.photos.uploaded = Boolean(info.photos.uploaded);
+    project.photos.count = Math.max(0, Number(info.photos.count) || 0);
+  }
+
+  for (const side of ["front", "back"]) {
+    const template = info.template?.[side];
+
+    if (template) {
+      project.template[side].uploaded = Boolean(template.uploaded);
+      project.template[side].originalName = clean(template.originalName);
+    }
+  }
+
+  await project.save();
+
+  return project;
 };

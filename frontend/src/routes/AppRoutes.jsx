@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import {
   createBrowserRouter,
   RouterProvider,
@@ -7,7 +8,9 @@ import LandingPage from "../pages/LandingPage";
 import LoginPage from "../pages/LoginPage";
 import RegisterPage from "../pages/RegisterPage";
 import DashboardPage from "../pages/DashboardPage";
-import ProjectEditorPage from "../pages/ProjectEditorPage";
+// The editor (canvas, renderer, generator) loads only when it is opened.
+const ProjectEditorPage = lazy(() => import("../pages/ProjectEditorPage"));
+import SessionLoader from "../components/common/SessionLoader";
 import PrivacyPage from "../pages/PrivacyPage";
 
 import ProtectedRoute from "./ProtectedRoute";
@@ -52,7 +55,9 @@ const router = createBrowserRouter([
     path: "/projects/:projectId",
     element: (
       <ProtectedRoute>
-        <ProjectEditorPage />
+        <Suspense fallback={<SessionLoader />}>
+          <ProjectEditorPage />
+        </Suspense>
       </ProtectedRoute>
     ),
   },

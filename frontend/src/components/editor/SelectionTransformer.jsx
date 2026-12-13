@@ -16,7 +16,7 @@ export default function SelectionTransformer({
   const {
 
     selectedObjectId,
-
+    objects,
   } = useEditor();
 
   useEffect(() => {
@@ -69,12 +69,11 @@ export default function SelectionTransformer({
 
     transformer.getLayer()?.batchDraw();
 
+      transformer.forceUpdate();
   }, [
-
     selectedObjectId,
-
     stageRef,
-
+    objects,
   ]);
 
   return (
@@ -83,13 +82,18 @@ export default function SelectionTransformer({
 
       ref={transformerRef}
 
-      rotateEnabled={false}
+      rotateEnabled
+      rotationSnaps={[0, 90, 180, 270]}
+      rotationSnapTolerance={4}
+      ignoreStroke
 
       keepRatio={false}
 
-      anchorSize={8}
+      anchorSize={10}
+      anchorCornerRadius={3}
 
-      borderStroke="#2563eb"
+      borderStroke="#596357"
+      anchorStroke="#596357"
 
       borderStrokeWidth={1}
 

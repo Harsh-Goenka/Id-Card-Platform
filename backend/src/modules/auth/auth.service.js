@@ -3,12 +3,7 @@ import jwt from "jsonwebtoken";
 import { OAuth2Client } from "google-auth-library";
 import { User }
 from "./auth.model.js";
-import { Project }
-from "../projects/project.model.js";
-
-import {
-  clearTemporaryUploads,
-} from "../../services/storage.service.js";
+import crypto from "crypto";
 import AppError
 from "../../utils/AppError.js";
 
@@ -72,12 +67,13 @@ export const loginUser = async (
     });
 
   if (!user) {
+    // Compare anyway so response time doesn't reveal which emails exist.
+    await bcrypt.compare(loginData.password, DUMMY_HASH);
 
     throw new AppError(
       "Invalid email or password",
       401
     );
-
   }
 
   if (!user.password) {
@@ -108,6 +104,14 @@ export const loginUser = async (
 
 };
 
+const MAX_SESSIONS = 10;
+
+// bcrypt hash of a random string, used to equalise login timing.
+const DUMMY_HASH = "$2b$12$zj/CNR0fVU30aekXbYKsROXwldUt2NZwgzaQQJ7ozA/GxDRSls6Ye";
+
+const hashToken = (token) =>
+  crypto.createHash("sha256").update(token).digest("hex");
+
 const issueSession = async (user) => {
 
   const accessToken =
@@ -116,10 +120,19 @@ const issueSession = async (user) => {
   const refreshToken =
     generateRefreshToken(user);
 
-  user.refreshToken =
-    refreshToken;
-
-  await user.save();
+  // One entry per signed-in device, so signing in on a phone doesn't
+  // sign out the laptop. Only hashes are stored.
+  await User.updateOne(
+    { _id: user._id },
+    {
+      $push: {
+        refreshTokens: {
+          $each: [hashToken(refreshToken)],
+          $slice: -MAX_SESSIONS,
+        },
+      },
+    }
+  );
 
   return {
     user: {
@@ -238,6 +251,8 @@ export const loginWithGoogle =
 
     }
 
+    await user.save();
+
     return issueSession(user);
 
   };
@@ -262,8 +277,8 @@ export const refreshAccessToken =
 
       decoded = jwt.verify(
         refreshToken,
-        process.env
-          .JWT_REFRESH_SECRET
+        process.env.JWT_REFRESH_SECRET,
+        { algorithms: ["HS256"] }
       );
 
     } catch {
@@ -278,7 +293,7 @@ export const refreshAccessToken =
     const user =
       await User.findById(
         decoded.id
-      );
+      ).select("+refreshTokens");
 
     if (!user) {
 
@@ -290,8 +305,9 @@ export const refreshAccessToken =
     }
 
     if (
-      user.refreshToken !==
-      refreshToken
+      !user.refreshTokens?.includes(
+        hashToken(refreshToken)
+      )
     ) {
 
       throw new AppError(
@@ -309,61 +325,14 @@ export const refreshAccessToken =
   };
 
 
-export const logoutUser =
-async (userId) => {
-
-  // Sample projects use bundled files, not the user's uploads, so they
-  // keep their data and stay ready to generate.
-  const projects =
-    await Project.find({
-      owner: userId,
-      isSample: { $ne: true },
-    });
-
-  for (const project of projects) {
-
-    try {
-
-      await clearTemporaryUploads(
-        project.storage.folderName
-      );
-
-      project.excel.uploaded = false;
-
-      project.photos.uploaded = false;
-
-      project.photos.count = 0;
-
-      project.photos.indexFile = "";
-
-      await project.save();
-
-    }
-
-    catch (error) {
-
-      console.error(
-
-        `Cleanup failed for project ${project._id}`,
-
-        error
-
-      );
-
-    }
-
+export const logoutUser = async (userId, refreshToken) => {
+  // Ends this device's session only.
+  if (!refreshToken) {
+    return;
   }
 
-  await User.findByIdAndUpdate(
-
-    userId,
-
-    {
-
-      refreshToken: null,
-
-    }
-
+  await User.updateOne(
+    { _id: userId },
+    { $pull: { refreshTokens: hashToken(refreshToken) } }
   );
-
 };

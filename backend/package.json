@@ -11,35 +11,33 @@
   },
   "nodemonConfig": {
     "ignore": [
-      "storage/*",
-      "demo/*"
+      "storage/*"
     ]
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@napi-rs/canvas": "^1.0.2",
-    "archiver": "^7.0.1",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
-    "exceljs": "^4.4.0",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.6",
     "google-auth-library": "^11.4.0",
     "helmet": "^8.2.0",
     "jsonwebtoken": "^9.0.3",
-    "mime-types": "^3.0.2",
     "mongoose": "^9.7.1",
     "morgan": "^1.11.0",
-    "multer": "^2.2.0",
-    "pdf-lib": "^1.17.1",
-    "unzipper": "^0.12.5",
     "uuid": "^14.0.1",
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "exceljs": "^4.4.0",
     "nodemon": "^3.1.14"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

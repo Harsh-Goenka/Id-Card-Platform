@@ -21,8 +21,10 @@ import LeftSidebar from "../components/editor/LeftSidebar";
 import CanvasArea from "../components/editor/CanvasArea";
 import RightSidebar from "../components/editor/RightSidebar";
 import BottomStatusBar from "../components/editor/BottomStatusBar";
-import { Loader2 } from "lucide-react";
 import LeaveProjectDialog from "../components/editor/LeaveProjectDialog";
+import GenerationDialog from "../components/editor/GenerationDialog";
+import { ProjectAssetsProvider } from "../context/ProjectAssetsContext";
+import useCardGeneration from "../hooks/useCardGeneration";
 import useLeaveProjectGuard from "../hooks/useLeaveProjectGuard";
 
 function EditorContent() {
@@ -207,94 +209,14 @@ function EditorContent() {
   }
 
   return (
-    <div
-      className="flex h-screen flex-col relative overflow-hidden"
-      style={{
-        background: "var(--background)",
-      }}
-    >
-      {/* Dynamic Background Blur Wrap Layer when generating */}
-      <div className={`flex flex-col h-full flex-1 transition-all duration-300 ${generationStatus.isGenerating ? "blur-md pointer-events-none select-none" : ""}`}>
-        <EditorHeader onGenerationChange={setGenerationStatus} />
-        <div
-          className="flex flex-1 overflow-hidden"
-          style={{
-            gap: "1px",
-          }}
-        >
-          <LeftSidebar />
-          <CanvasArea />
-          <RightSidebar />
-        </div>
-        <BottomStatusBar />
-      </div>
-
-      {/* FULL FREEZE BLUR DIALOG LOADING SCREEN OVERLAY */}
-      {generationStatus.isGenerating && (
-        <div 
-          className="absolute inset-0 z-50 flex flex-col items-center justify-center transition-all duration-200"
-          style={{
-            background: "rgba(236, 232, 226, 0.7)", // Matching your #ECE8E2 canvas background layout with alpha opacity
-          }}
-        >
-          <div 
-            className="flex flex-col items-center p-8 rounded-2xl max-w-sm w-full text-center"
-            style={{
-              background: "var(--surface)",
-              border: "1px solid var(--border)",
-              boxShadow: "var(--shadow-lg)",
-            }}
-          >
-            <Loader2 className="animate-spin mb-4" size={40} color="var(--primary)" />
-            
-            <h3 
-              className="text-xl font-bold tracking-tight mb-2"
-              style={{ color: "var(--heading)" }}
-            >
-              Generating ID Cards
-            </h3>
-            
-            <p 
-              className="text-sm mb-4"
-              style={{ color: "var(--muted)" }}
-            >
-              Please hold tight. Your print assets are compiling onto sheets.
-            </p>
-
-            {/* PROGRESS COUNTER CONTAINER CARD */}
-            <div 
-              className="rounded-xl px-6 py-3 w-full font-mono text-sm font-semibold flex items-center justify-center gap-2"
-              style={{
-                background: "rgba(198, 185, 167, 0.12)",
-                color: "var(--primary)",
-                border: "1px solid var(--border)"
-              }}
-            >
-              <span>Processing:</span>
-              <span className="text-base tracking-wider font-black">
-                {generationStatus.completed > 0 
-                  ? `${generationStatus.completed} / ${generationStatus.total}`
-                  : "Initializing Engine..."
-                }
-              </span>
-            </div>
-            
-            {/* Visual Mini Progress Bar indicator layout track */}
-            {generationStatus.completed > 0 && (
-              <div className="w-full bg-gray-200 h-1.5 rounded-full mt-4 overflow-hidden">
-                <div 
-                  className="h-full transition-all duration-300"
-                  style={{
-                    background: "var(--primary)",
-                    width: `${Math.round((generationStatus.completed / generationStatus.total) * 100)}%`
-                  }}
-                />
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
+    <ProjectAssetsProvider>
+      <EditorWorkspace
+        onBusyChange={(busy) =>
+          setGenerationStatus((previous) =>
+            previous.isGenerating === busy ? previous : { ...previous, isGenerating: busy }
+          )
+        }
+      />
       <LeaveProjectDialog
         open={leaveGuard.open}
         leaving={leaveGuard.leaving}
@@ -303,6 +225,38 @@ function EditorContent() {
         projectName={project.name}
         onStay={leaveGuard.cancelLeave}
         onLeave={leaveGuard.confirmLeave}
+      />
+    </ProjectAssetsProvider>
+  );
+}
+
+function EditorWorkspace({ onBusyChange }) {
+  const generation = useCardGeneration();
+
+  useEffect(() => {
+    onBusyChange(generation.active);
+  }, [generation.active, onBusyChange]);
+
+  return (
+    <div
+      className="flex min-h-screen flex-col lg:h-screen lg:overflow-hidden"
+      style={{ background: "var(--background)" }}
+      aria-hidden={generation.state.phase !== "idle" || undefined}
+    >
+      <EditorHeader
+        onGenerate={generation.start}
+        generating={generation.active}
+      />
+      <div className="flex flex-1 flex-col lg:flex-row lg:overflow-hidden">
+        <CanvasArea />
+        <LeftSidebar />
+        <RightSidebar />
+      </div>
+      <BottomStatusBar />
+      <GenerationDialog
+        state={generation.state}
+        onCancel={generation.cancel}
+        onClose={generation.close}
       />
     </div>
   );

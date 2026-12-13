@@ -1,8 +1,8 @@
 import asyncHandler from "../../utils/asyncHandler.js";
 import ApiResponse from "../../utils/apiResponse.js";
 
-import { createProjectSchema } from "./project.validation.js";
-import { ensureSampleProject } from "../demo/demo.service.js";
+import { createProjectSchema, layoutSchema } from "./project.validation.js";
+import { getOrCreateSampleProject } from "../demo/demo.service.js";
 
 import {
   createProject,
@@ -10,6 +10,7 @@ import {
   findProjectForUser,
   deleteProject,
   saveLayout,
+  saveAssetInfo,
 } from "./project.service.js";
 
 export const create =
@@ -39,12 +40,6 @@ export const create =
 
 export const getAll =
   asyncHandler(async (req, res) => {
-
-    // Every account starts with a ready-to-generate sample project.
-    // A failure here shouldn't stop the dashboard from loading.
-    await ensureSampleProject(
-      req.user
-    ).catch(() => {});
 
 
     const projects =
@@ -101,7 +96,7 @@ export const updateLayout =
 
         req.params.id,
 
-        req.body.objects
+        layoutSchema.parse(req.body).objects
 
       );
 
@@ -145,3 +140,19 @@ export const remove =
       );
 
   });
+
+export const openSample = asyncHandler(async (req, res) => {
+  const project = await getOrCreateSampleProject(req.user._id);
+
+  return res
+    .status(200)
+    .json(new ApiResponse("Sample project ready", project));
+});
+
+export const updateAssets = asyncHandler(async (req, res) => {
+  const project = await saveAssetInfo(req.user._id, req.params.id, req.body);
+
+  return res
+    .status(200)
+    .json(new ApiResponse("Project files updated", project));
+});

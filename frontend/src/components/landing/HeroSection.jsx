@@ -9,8 +9,11 @@ import {
 } from "lucide-react";
 
 import { Link } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 
 export default function HeroSection() {
+
+  const { user } = useAuth();
 
   const features = [
     {
@@ -136,7 +139,7 @@ export default function HeroSection() {
             <div className="mt-12 flex flex-wrap gap-5">
 
               <Link
-                to="/login"
+                to={user ? "/dashboard" : "/login"}
                 className="inline-flex items-center gap-2 rounded-xl px-8 py-4 text-white transition-all duration-300 hover:-translate-y-1"
                 style={{
                   background: "var(--primary)",
@@ -147,11 +150,11 @@ export default function HeroSection() {
 
                 <PlayCircle size={18} />
 
-                Sign in to try the demo
+                {user ? "Open the live demo" : "Sign in to try the demo"}
 
               </Link>
 
-              <Link
+              {!user && (<Link
                 to="/register"
                 className="inline-flex items-center gap-2 rounded-xl px-8 py-4 transition-all duration-300 hover:-translate-y-1"
                 style={{
@@ -166,7 +169,7 @@ export default function HeroSection() {
 
                 <ArrowRight size={18} />
 
-              </Link>
+              </Link>)}
 
             </div>
 
@@ -176,7 +179,9 @@ export default function HeroSection() {
                 color: "var(--muted)",
               }}
             >
-              Every account includes a ready-made sample project with 24 students. Sign in and press Generate.
+              {user
+                ? "Your dashboard has a live demo with 24 students, ready to generate."
+                : "Every account includes a live demo with 24 students. Sign in and press Generate."}
             </p>
 
             {/* Feature Chips */}

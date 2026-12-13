@@ -1,8 +1,11 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import { motion } from "framer-motion";
 
 export default function CTASection() {
+
+  const { user } = useAuth();
 
   return (
 
@@ -92,7 +95,7 @@ export default function CTASection() {
 
           <Link
 
-            to="/login"
+            to={user ? "/dashboard" : "/login"}
 
             className="inline-flex items-center gap-2 rounded-xl px-8 py-4 text-white transition-all duration-300 hover:-translate-y-1"
 
@@ -104,13 +107,13 @@ export default function CTASection() {
 
           >
 
-            Login
+            {user ? "Open dashboard" : "Login"}
 
             <ArrowRight size={18}/>
 
           </Link>
 
-          <Link
+          {!user && <Link
 
             to="/register"
 
@@ -126,7 +129,7 @@ export default function CTASection() {
 
             Create Account
 
-          </Link>
+          </Link>}
 
         </div>
 
