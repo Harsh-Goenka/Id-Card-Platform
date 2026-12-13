@@ -12,10 +12,17 @@ import DashboardHeader from "../components/dashboard/DashboardHeader";
 import CreateProjectCard from "../components/dashboard/CreateProjectCard";
 import CreateProjectModal from "../components/dashboard/CreateProjectModal";
 import ProjectList from "../components/dashboard/ProjectList";
+import SampleProjectCard from "../components/dashboard/SampleProjectCard";
+import useLiveDemo from "../hooks/useLiveDemo";
 
 export default function DashboardPage() {
 
   const navigate = useNavigate();
+
+  const {
+    launch: openSampleProject,
+    starting: creatingSample,
+  } = useLiveDemo();
 
   const [projects, setProjects] =
     useState([]);
@@ -322,6 +329,11 @@ const defaultCardSize = "54 x 86 mm";
         setOpenModal(true)
       }
 
+    />
+
+    <SampleProjectCard
+      onClick={openSampleProject}
+      loading={creatingSample}
     />
 
     <div className="mt-12">

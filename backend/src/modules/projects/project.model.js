@@ -224,6 +224,14 @@ const projectSchema =
 
       },
 
+      isSample: {
+
+        type: Boolean,
+
+        default: false,
+
+      },
+
       status: {
 
         type: String,

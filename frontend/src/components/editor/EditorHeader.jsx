@@ -1,7 +1,9 @@
 import { useEditor } from "../../context/EditorContext";
 import { generateProject } from "../../services/generation.service";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
+  ArrowLeft,
   Save,
   Sparkles,
   CheckCircle2,
@@ -16,6 +18,8 @@ export default function EditorHeader({ onGenerationChange }) {
     saving,
     objects, // Context arrays track properties
   } = useEditor();
+
+  const navigate = useNavigate();
 
   const [localGenerating, setLocalGenerating] = useState(false);
 
@@ -70,6 +74,23 @@ export default function EditorHeader({ onGenerationChange }) {
     >
       <div className="flex items-center justify-between">
         {/* LEFT */}
+        <div className="flex items-center gap-5">
+          <button
+            type="button"
+            onClick={() => navigate("/dashboard")}
+            aria-label="Exit project"
+            title="Exit to dashboard"
+            className="secondary-btn group flex h-11 shrink-0 items-center gap-2 rounded-2xl px-4 text-sm font-medium"
+            style={{
+              color: "var(--heading)",
+            }}
+          >
+            <ArrowLeft
+              size={18}
+              className="transition-transform duration-200 group-hover:-translate-x-0.5"
+            />
+            Exit
+          </button>
         <div>
           <div className="flex items-center gap-3">
             <h1 
@@ -84,9 +105,25 @@ export default function EditorHeader({ onGenerationChange }) {
                 color: "var(--primary)",
               }}
             >
-              Editor
+              {project.isSample ? "Sample project" : "Editor"}
             </span>
           </div>
+          {project.isSample && (
+            <p
+              className="mt-1 flex items-center gap-1.5 text-sm"
+              style={{
+                color: "var(--muted)",
+              }}
+            >
+              <Sparkles size={14} color="var(--primary)" />
+              Data, photos and design are already connected. Press{" "}
+              <span className="font-semibold" style={{ color: "var(--heading)" }}>
+                Generate
+              </span>{" "}
+              to export {project.photos?.count || 24} print-ready cards, or edit any field first.
+            </p>
+          )}
+        </div>
         </div>
 
         {/* RIGHT */}

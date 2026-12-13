@@ -4,9 +4,17 @@ import { login as loginService } from "../services/auth.service";
 import { useAuth } from "../context/AuthContext";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
+import useLiveDemo from "../hooks/useLiveDemo";
+import GoogleSignInButton, {
+  AuthDivider,
+} from "../components/auth/GoogleSignInButton";
 export default function LoginPage() {
   const navigate = useNavigate();
   const { login } = useAuth();
+  const {
+    launch: launchDemo,
+    starting: startingDemo,
+  } = useLiveDemo();
   const [form, setForm] = useState({
     email: "",
     password: "",
@@ -498,6 +506,10 @@ export default function LoginPage() {
 
   </motion.button>
 
+  <AuthDivider />
+
+  <GoogleSignInButton text="signin_with" />
+
   {/* Bottom */}
 
   <div
@@ -526,6 +538,31 @@ export default function LoginPage() {
       Create one
 
     </Link>
+
+  </div>
+
+  <div
+    className="mt-4 text-center text-sm"
+    style={{
+      color:"var(--muted)",
+    }}
+  >
+
+    Just looking around?
+
+    {" "}
+
+    <button
+      type="button"
+      onClick={launchDemo}
+      disabled={startingDemo}
+      className="font-semibold underline-offset-4 hover:underline disabled:cursor-wait disabled:opacity-60"
+      style={{
+        color:"var(--primary)",
+      }}
+    >
+      {startingDemo ? "Preparing demo..." : "Try the live demo"}
+    </button>
 
   </div>
 

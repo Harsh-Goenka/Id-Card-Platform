@@ -6,6 +6,7 @@ import {
   getMe,
   refresh,
   logout,
+  googleLogin,
 } from "./auth.controller.js";
 
 
@@ -14,7 +15,16 @@ import {
 } from "../../middleware/auth.middleware.js";
 
 
+import {
+  startDemo,
+} from "../demo/demo.controller.js";
+
 const router = express.Router();
+
+router.post(
+  "/demo",
+  startDemo
+);
 
 router.post(
   "/register",
@@ -24,6 +34,11 @@ router.post(
 router.post(
   "/login",
   login
+);
+
+router.post(
+  "/google",
+  googleLogin
 );
 
 router.get(

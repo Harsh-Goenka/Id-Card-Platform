@@ -4,6 +4,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { register } from "../services/auth.service";
 import { motion } from "framer-motion";
+import GoogleSignInButton, {
+  AuthDivider,
+} from "../components/auth/GoogleSignInButton";
 import {
   Eye,
   EyeOff,
@@ -872,6 +875,10 @@ export default function RegisterPage() {
               }
 
             </motion.button>
+
+            <AuthDivider />
+
+            <GoogleSignInButton text="signup_with" />
 
             <div
 

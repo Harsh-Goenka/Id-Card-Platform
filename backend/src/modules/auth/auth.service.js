@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { OAuth2Client } from "google-auth-library";
 import { User }
 from "./auth.model.js";
 import { Project }
@@ -79,6 +80,15 @@ export const loginUser = async (
 
   }
 
+  if (!user.password) {
+
+    throw new AppError(
+      "This account uses Google sign-in. Continue with Google instead.",
+      401
+    );
+
+  }
+
   const isPasswordCorrect =
     await bcrypt.compare(
       loginData.password,
@@ -93,6 +103,12 @@ export const loginUser = async (
     );
 
   }
+
+  return issueSession(user);
+
+};
+
+const issueSession = async (user) => {
 
   const accessToken =
     generateAccessToken(user);
@@ -111,6 +127,7 @@ export const loginUser = async (
       name: user.name,
       email: user.email,
       role: user.role,
+      avatar: user.avatar,
     },
 
     accessToken,
@@ -119,6 +136,111 @@ export const loginUser = async (
   };
 
 };
+
+const googleClient =
+  new OAuth2Client();
+
+/**
+ * Signs in (or signs up) with a Google ID token from Google Identity
+ * Services. Links to an existing account with the same verified email.
+ */
+export const loginWithGoogle =
+  async (credential) => {
+
+    const clientId =
+      process.env.GOOGLE_CLIENT_ID;
+
+    if (!clientId) {
+
+      throw new AppError(
+        "Google sign-in is not configured",
+        503
+      );
+
+    }
+
+    if (!credential) {
+
+      throw new AppError(
+        "Google credential missing",
+        400
+      );
+
+    }
+
+    let payload;
+
+    try {
+
+      const ticket =
+        await googleClient.verifyIdToken({
+          idToken: credential,
+          audience: clientId,
+        });
+
+      payload =
+        ticket.getPayload();
+
+    } catch {
+
+      throw new AppError(
+        "Google sign-in failed. Please try again.",
+        401
+      );
+
+    }
+
+    if (
+      !payload?.email ||
+      !payload.email_verified
+    ) {
+
+      throw new AppError(
+        "Your Google account email is not verified",
+        401
+      );
+
+    }
+
+    const email =
+      payload.email.toLowerCase();
+
+    let user =
+      await User.findOne({
+        $or: [
+          { googleId: payload.sub },
+          { email },
+        ],
+      });
+
+    if (user) {
+
+      if (!user.googleId) {
+        user.googleId = payload.sub;
+      }
+
+      if (!user.avatar && payload.picture) {
+        user.avatar = payload.picture;
+      }
+
+    } else {
+
+      user =
+        new User({
+          name:
+            payload.name ||
+            email.split("@")[0],
+          email,
+          googleId: payload.sub,
+          avatar:
+            payload.picture || "",
+        });
+
+    }
+
+    return issueSession(user);
+
+  };
 
 
 

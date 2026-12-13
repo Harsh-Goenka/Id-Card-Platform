@@ -22,6 +22,8 @@ import CanvasArea from "../components/editor/CanvasArea";
 import RightSidebar from "../components/editor/RightSidebar";
 import BottomStatusBar from "../components/editor/BottomStatusBar";
 import { Loader2 } from "lucide-react";
+import LeaveProjectDialog from "../components/editor/LeaveProjectDialog";
+import useLeaveProjectGuard from "../hooks/useLeaveProjectGuard";
 
 function EditorContent() {
   const { projectId } = useParams();
@@ -32,7 +34,13 @@ function EditorContent() {
     selectedObjectId,
     updateObject,
     deleteSelectedObject,
+    dirty,
   } = useEditor();
+
+  const leaveGuard =
+    useLeaveProjectGuard({
+      enabled: Boolean(project),
+    });
 
   const [loading, setLoading] = useState(true);
   
@@ -68,6 +76,9 @@ function EditorContent() {
       (event) => {
         // Disable keyboard manipulation loops if an export generation job is executing
         if (generationStatus.isGenerating) return;
+
+        // Ignore editing shortcuts while the leave dialog is open
+        if (leaveGuard.open) return;
 
         if (!selectedObjectId) {
           return;
@@ -159,7 +170,8 @@ function EditorContent() {
     selectedObjectId,
     updateObject,
     deleteSelectedObject,
-    generationStatus.isGenerating
+    generationStatus.isGenerating,
+    leaveGuard.open,
   ]);
 
   if (loading) {
@@ -282,6 +294,16 @@ function EditorContent() {
           </div>
         </div>
       )}
+
+      <LeaveProjectDialog
+        open={leaveGuard.open}
+        leaving={leaveGuard.leaving}
+        dirty={dirty}
+        generating={generationStatus.isGenerating}
+        projectName={project.name}
+        onStay={leaveGuard.cancelLeave}
+        onLeave={leaveGuard.confirmLeave}
+      />
     </div>
   );
 }

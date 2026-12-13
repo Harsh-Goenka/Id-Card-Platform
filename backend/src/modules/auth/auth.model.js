@@ -16,9 +16,24 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
 
+    // Not set for accounts created with Google sign-in.
     password: {
       type: String,
-      required: true,
+      default: null,
+    },
+
+    googleId: {
+      type: String,
+      default: null,
+      index: {
+        unique: true,
+        partialFilterExpression: { googleId: { $type: "string" } },
+      },
+    },
+
+    avatar: {
+      type: String,
+      default: "",
     },
 
     role: {
@@ -40,6 +55,13 @@ const userSchema = new mongoose.Schema(
     refreshToken: {
       type: String,
       default: null,
+    },
+
+    // Temporary guest accounts created by "Try live demo".
+    isDemo: {
+      type: Boolean,
+      default: false,
+      index: true,
     },
   },
   {

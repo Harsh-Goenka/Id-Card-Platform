@@ -8,6 +8,7 @@ import {
   loginUser,
   refreshAccessToken,
   logoutUser,
+  loginWithGoogle,
 } from "./auth.service.js";
 
 import asyncHandler from "../../utils/asyncHandler.js";
@@ -121,4 +122,31 @@ res.clearCookie(
         )
       );
 
+  });
+
+export const googleLogin =
+  asyncHandler(async (req, res) => {
+    const result =
+      await loginWithGoogle(
+        req.body?.credential
+      );
+
+    res.cookie(
+      "refreshToken",
+      result.refreshToken,
+      refreshCookieOptions
+    );
+
+    return res
+      .status(200)
+      .json(
+        new ApiResponse(
+          "Login successful",
+          {
+            user: result.user,
+            accessToken:
+              result.accessToken,
+          }
+        )
+      );
   });
