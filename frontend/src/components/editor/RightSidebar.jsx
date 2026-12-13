@@ -10,6 +10,7 @@ import {
   Section,
   Segmented,
   SelectField,
+  exact,
   fromUnit,
   inputStyle,
   toUnit,
@@ -147,7 +148,7 @@ function ContentSection({ object, headers, set }) {
       title={isPhoto ? "Photo" : "Content"}
       hint={
         isPhoto
-          ? "Each card uses the photo whose file name matches this column, e.g. NIT23007.jpg for NIT23007."
+          ? "Each card uses the photo whose file name matches this column, e.g. CE23007.jpg for CE23007."
           : headers.length === 0
             ? "Add a spreadsheet (left panel) to fill this box from a column."
             : null
@@ -274,7 +275,7 @@ export default function RightSidebar() {
   const unit = unitLabel(card.unit);
   const headers = meta?.excel?.headers?.length ? meta.excel.headers : project.excel?.headers || [];
   const set = (updates) => updateObject(object.id, updates);
-  const setLength = (field) => (value) => set({ [field]: Math.round(fromUnit(value, card)) });
+  const setLength = (field) => (value) => set({ [field]: exact(fromUnit(value, card)) });
   const props = { object, card, unit, set };
   const title = object.type === "barcode" ? formatFor(object).label : TITLES[object.type];
 
@@ -338,14 +339,14 @@ export default function RightSidebar() {
               unit={unit}
               min={1}
               value={toUnit(object.width, card)}
-              onChange={(value) => set({ width: Math.max(12, Math.round(fromUnit(value, card))) })}
+              onChange={(value) => set({ width: Math.max(12, exact(fromUnit(value, card))) })}
             />
             <NumberField
               label="Height"
               unit={unit}
               min={1}
               value={toUnit(object.height, card)}
-              onChange={(value) => set({ height: Math.max(12, Math.round(fromUnit(value, card))) })}
+              onChange={(value) => set({ height: Math.max(12, exact(fromUnit(value, card))) })}
             />
             <NumberField
               label="Rotation"

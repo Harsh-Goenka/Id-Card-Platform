@@ -22,6 +22,7 @@ import {
   importSpreadsheet,
   importTemplate,
   installSampleAssets,
+  SAMPLE_TEMPLATE,
 } from "../lib/assets/importAssets";
 import { cellText, photoKey } from "../lib/render/cardRenderer";
 import { fontsInLayout, loadFonts } from "../lib/render/fonts";
@@ -129,6 +130,12 @@ export function ProjectAssetsProvider({ children }) {
         let current = await getMeta(projectId);
 
         if (isSample && (!current.excel || !current.photos || !current.template.front)) {
+          await installSampleAssets(projectId, cardPixelsRef.current);
+          current = await getMeta(projectId);
+        }
+
+        if (isSample && current.template.front?.name !== SAMPLE_TEMPLATE) {
+          // The sample was updated since this device saved it: reload all its files.
           await installSampleAssets(projectId, cardPixelsRef.current);
           current = await getMeta(projectId);
         }

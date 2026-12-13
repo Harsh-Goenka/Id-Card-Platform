@@ -252,7 +252,7 @@ const unzipPhotos = (file, onPhoto) =>
 /**
  * Stores photos from a ZIP file or from image files picked directly.
  * Each photo is matched by its file name without the extension, so
- * "NIT23007.jpg" belongs to the row whose linked column is "NIT23007".
+ * "CE23007.jpg" belongs to the row whose linked column is "CE23007".
  */
 export const importPhotos = async (projectId, files, onProgress = () => {}) => {
   const list = Array.from(files);
@@ -362,13 +362,21 @@ const fetchBlob = async (url) => {
   return new File([blob], baseName(url), { type: blob.type });
 };
 
+// Renamed whenever the sample design changes, so browsers load the new one.
+export const SAMPLE_TEMPLATE = "template-front-v2.jpg";
+
+/** Loads (or refreshes) the sample's card background. */
+export const installSampleTemplate = async (projectId, cardPixels) => {
+  const template = await fetchBlob(`/demo/${SAMPLE_TEMPLATE}`);
+  await importTemplate(projectId, "front", template, cardPixels);
+};
+
 /** Loads the bundled sample files into this device's storage. */
 export const installSampleAssets = async (projectId, cardPixels) => {
   const spreadsheet = await fetchBlob("/demo/students.xlsx");
   const { rowCount, headers } = await importSpreadsheet(projectId, spreadsheet);
 
-  const template = await fetchBlob("/demo/template-front.jpg");
-  await importTemplate(projectId, "front", template, cardPixels);
+  await installSampleTemplate(projectId, cardPixels);
 
   // Photo names match the Student ID column.
   const { rows } = (await getMeta(projectId)).excel;

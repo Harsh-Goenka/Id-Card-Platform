@@ -73,6 +73,8 @@ const layoutObjectSchema = z.object({
   borderWidth: effect.optional().default(0),
   borderColor: colour.optional().default("#FFFFFF"),
   cornerRadius: effect.optional().default(0),
+  // Which corners are rounded: top-left, top-right, bottom-right, bottom-left.
+  roundCorners: z.array(z.boolean()).length(4).optional(),
 
   // Barcodes
   format: z
@@ -96,7 +98,9 @@ export const printSchema = z.object({
   customHeight: z.number().finite().min(20).max(2000).default(297),
   orientation: z.enum(["portrait", "landscape"]).default("portrait"),
   margin: lengthMm.default(5),
-  gap: lengthMm.default(3),
+  gap: lengthMm.optional(), // older single spacing, read as both below
+  gapX: lengthMm.default(3), // between columns
+  gapY: lengthMm.default(3), // between rows
   autoRotate: z.boolean().default(true),
   fit: z.enum(["auto", "custom"]).default("auto"),
   columns: z.number().int().min(0).max(100).default(0),

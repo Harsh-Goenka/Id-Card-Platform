@@ -10,6 +10,7 @@ import {
   Segmented,
   SelectField,
   Toggle,
+  exact,
   fromPt,
   fromUnit,
   inputStyle,
@@ -63,10 +64,11 @@ export function TextStyleSection({ object, card, set }) {
             label="Size"
             unit="pt"
             step={0.5}
+            digits={2}
             min={1}
             max={200}
             value={toPt(object.fontSize, card)}
-            onChange={(pt) => set({ fontSize: Math.max(4, Math.round(fromPt(pt, card))) })}
+            onChange={(pt) => set({ fontSize: Math.max(4, exact(fromPt(pt, card))) })}
           />
           <ColorField
             label="Colour"
@@ -290,7 +292,89 @@ export function PhotoFrameSection({ object, card, unit, set }) {
           </div>
         </div>
       </div>
+      <CornerPicker
+        value={object.roundCorners}
+        disabled={!object.cornerRadius}
+        onChange={(roundCorners) => set({ roundCorners })}
+      />
     </Section>
+  );
+}
+
+const CORNERS = [
+  { label: "Top left", radius: "rounded-tl-[10px]" },
+  { label: "Top right", radius: "rounded-tr-[10px]" },
+  { label: "Bottom right", radius: "rounded-br-[10px]" },
+  { label: "Bottom left", radius: "rounded-bl-[10px]" },
+];
+
+const CORNER_PRESETS = [
+  { label: "All", value: [true, true, true, true] },
+  { label: "Top", value: [true, true, false, false] },
+  { label: "Bottom", value: [false, false, true, true] },
+  { label: "Left", value: [true, false, false, true] },
+  { label: "Right", value: [false, true, true, false] },
+  { label: "Diagonal", value: [true, false, true, false] },
+];
+
+/** Chooses which corners get the corner radius. */
+function CornerPicker({ value, disabled, onChange }) {
+  const corners = Array.isArray(value) && value.length === 4 ? value : [true, true, true, true];
+  // Grid order: top-left, top-right, bottom-left, bottom-right.
+  const order = [0, 1, 3, 2];
+
+  return (
+    <div className="mt-3" style={{ opacity: disabled ? 0.5 : 1 }}>
+      <span className="mb-1 block text-xs font-medium" style={{ color: "var(--heading)" }}>
+        Rounded corners {disabled && <span style={{ color: "var(--muted)" }}>(set a corner radius first)</span>}
+      </span>
+      <div className="flex items-start gap-3">
+        <div className="grid shrink-0 grid-cols-2 gap-1">
+          {order.map((index) => {
+            const on = corners[index];
+
+            return (
+              <button
+                key={index}
+                type="button"
+                disabled={disabled}
+                aria-pressed={on}
+                aria-label={`${CORNERS[index].label} corner`}
+                title={`${CORNERS[index].label}: ${on ? "rounded" : "square"}`}
+                onClick={() => onChange(corners.map((item, i) => (i === index ? !item : item)))}
+                className={`h-9 w-9 border-2 ${on ? CORNERS[index].radius : ""}`}
+                style={{
+                  borderColor: on ? "var(--primary)" : "var(--border)",
+                  background: on ? "rgba(89,99,87,.12)" : "white",
+                }}
+              />
+            );
+          })}
+        </div>
+        <div className="flex flex-wrap gap-1">
+          {CORNER_PRESETS.map((preset) => {
+            const active = preset.value.every((item, i) => item === corners[i]);
+
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                disabled={disabled}
+                onClick={() => onChange(preset.value)}
+                className="rounded-full px-2.5 py-1 text-xs font-medium"
+                style={
+                  active
+                    ? { background: "var(--primary)", color: "white" }
+                    : { background: "white", color: "var(--heading)", border: "1px solid var(--border)" }
+                }
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -393,10 +477,11 @@ export function BarcodeLookSection({ object, card, set }) {
               label="Text size"
               unit="pt"
               step={0.5}
+              digits={2}
               min={3}
               max={72}
               value={toPt(object.fontSize || 24, card)}
-              onChange={(value) => set({ fontSize: Math.max(4, Math.round(fromPt(value, card))) })}
+              onChange={(value) => set({ fontSize: Math.max(4, exact(fromPt(value, card))) })}
             />
             <FontSelect value={object.fontFamily || "Inter"} onChange={(value) => set({ fontFamily: value })} />
           </Toggle>

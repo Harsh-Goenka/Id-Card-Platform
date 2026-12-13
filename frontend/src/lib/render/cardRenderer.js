@@ -195,7 +195,11 @@ const deviceScale = (ctx) => {
   return matrix ? Math.hypot(matrix.a, matrix.b) || 1 : 1;
 };
 
-const roundedRect = (ctx, x, y, width, height, radius) => {
+/**
+ * `corners` says which corners are rounded: [top-left, top-right,
+ * bottom-right, bottom-left]. All four when it is missing.
+ */
+const roundedRect = (ctx, x, y, width, height, radius, corners) => {
   const r = Math.max(0, Math.min(radius, width / 2, height / 2));
 
   ctx.beginPath();
@@ -205,11 +209,16 @@ const roundedRect = (ctx, x, y, width, height, radius) => {
     return;
   }
 
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + width, y, x + width, y + height, r);
-  ctx.arcTo(x + width, y + height, x, y + height, r);
-  ctx.arcTo(x, y + height, x, y, r);
-  ctx.arcTo(x, y, x + width, y, r);
+  const [tl, tr, br, bl] = [0, 1, 2, 3].map((index) =>
+    !Array.isArray(corners) || corners[index] !== false ? r : 0
+  );
+
+  // arcTo with a radius of 0 draws a square corner.
+  ctx.moveTo(x + tl, y);
+  ctx.arcTo(x + width, y, x + width, y + height, tr);
+  ctx.arcTo(x + width, y + height, x, y + height, br);
+  ctx.arcTo(x, y + height, x, y, bl);
+  ctx.arcTo(x, y, x + width, y, tl);
   ctx.closePath();
 };
 
@@ -235,6 +244,19 @@ const withObjectTransform = (ctx, object, draw, { pad = 0, extraBottom = 0 } = {
 };
 
 /* ---------- Text ---------- */
+
+/** A scratch canvas, on the page or in a worker. */
+const createLayer = (width, height) => {
+  if (width < 1 || height < 1 || width * height > 40_000_000) return null;
+  if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(width, height);
+  if (typeof document !== "undefined") {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  }
+  return null;
+};
 
 /** How far outside the box an effect can reach, in card pixels. */
 const effectPad = (object) =>
@@ -299,66 +321,92 @@ export const drawText = (ctx, object, text) => {
       });
 
       const strokeWidth = object.strokeWidth > 0 ? object.strokeWidth : 0;
+      const color = object.color || "#000000";
 
-      const paint = (fill, { stroke = true } = {}) => {
+      const paint = (target, fill, { stroke = true } = {}) => {
+        target.font = ctx.font;
+        target.textBaseline = "alphabetic";
+        target.textAlign = "left";
+        target.lineJoin = "round";
+        target.miterLimit = 2;
+
         positions.forEach(({ line, baseline, x, width }) => {
           if (stroke && strokeWidth) {
             // Twice as wide, then the fill covers the inner half: an outside outline.
-            ctx.lineWidth = strokeWidth * 2;
-            ctx.strokeStyle = object.strokeColor || "#FFFFFF";
-            ctx.strokeText(line, x, baseline);
+            target.lineWidth = strokeWidth * 2;
+            target.strokeStyle = object.strokeColor || "#FFFFFF";
+            target.strokeText(line, x, baseline);
           }
 
-          ctx.fillStyle = fill;
-          ctx.fillText(line, x, baseline);
+          target.fillStyle = fill;
+          target.fillText(line, x, baseline);
 
           if (object.underline && line) {
-            ctx.fillRect(x, baseline + fontSize * 0.1, width, Math.max(1, fontSize / 15));
+            target.fillRect(x, baseline + fontSize * 0.1, width, Math.max(1, fontSize / 15));
           }
         });
       };
 
-      const color = object.color || "#000000";
+      /** Glow, shadow, outline and text: everything the reflection mirrors too. */
+      const paintAll = (target, pixelScale) => {
+        // Glow: a soft halo in the glow colour, drawn twice for strength.
+        if (object.glow && object.glowSize > 0) {
+          target.save();
+          target.shadowColor = object.glowColor || "#FFFFFF";
+          target.shadowBlur = object.glowSize * pixelScale;
+          target.shadowOffsetX = 0;
+          target.shadowOffsetY = 0;
+          paint(target, object.glowColor || "#FFFFFF");
+          paint(target, object.glowColor || "#FFFFFF");
+          target.restore();
+        }
 
-      // Reflection: a faded, upside-down copy under the text.
+        // Drop shadow.
+        if (object.shadow) {
+          target.save();
+          target.shadowColor = withAlpha(object.shadowColor || "#000000", object.shadowOpacity ?? 0.5);
+          target.shadowBlur = (object.shadowBlur || 0) * pixelScale;
+          target.shadowOffsetX = (object.shadowOffsetX || 0) * pixelScale;
+          target.shadowOffsetY = (object.shadowOffsetY || 0) * pixelScale;
+          paint(target, color);
+          target.restore();
+        }
+
+        paint(target, color);
+      };
+
+      // Reflection: a faded, upside-down copy of the finished text, effects included.
       if (object.reflection) {
-        ctx.save();
-        ctx.translate(0, mirrorY * 2 + gap);
-        ctx.scale(1, -1);
+        const pad = effectPad(object);
+        const layer = createLayer(
+          Math.ceil((object.width + pad * 2) * scale),
+          Math.ceil((mirrorY + pad * 2) * scale)
+        );
 
-        const top = positions[0].baseline - fontSize;
-        const fade = ctx.createLinearGradient(0, mirrorY, 0, top + (mirrorY - top) * 0.15);
-        fade.addColorStop(0, withAlpha(color, object.reflectionOpacity ?? 0.35));
-        fade.addColorStop(1, withAlpha(color, 0));
+        if (layer) {
+          const lctx = layer.getContext("2d");
+          lctx.scale(scale, scale);
+          lctx.translate(pad, pad);
+          paintAll(lctx, scale);
 
-        paint(fade, { stroke: false });
-        ctx.restore();
+          // Fade out towards the top of the text, which ends up furthest away.
+          const top = positions[0].baseline - fontSize;
+          const fade = lctx.createLinearGradient(0, mirrorY, 0, top + (mirrorY - top) * 0.15);
+          fade.addColorStop(0, `rgba(0,0,0,${object.reflectionOpacity ?? 0.35})`);
+          fade.addColorStop(1, "rgba(0,0,0,0)");
+          lctx.globalCompositeOperation = "destination-in";
+          lctx.fillStyle = fade;
+          lctx.fillRect(-pad, -pad, object.width + pad * 2, mirrorY + pad * 2);
+
+          ctx.save();
+          ctx.translate(0, mirrorY * 2 + gap);
+          ctx.scale(1, -1);
+          ctx.drawImage(layer, -pad, -pad, object.width + pad * 2, mirrorY + pad * 2);
+          ctx.restore();
+        }
       }
 
-      // Glow: a soft halo in the glow colour, drawn twice for strength.
-      if (object.glow && object.glowSize > 0) {
-        ctx.save();
-        ctx.shadowColor = object.glowColor || "#FFFFFF";
-        ctx.shadowBlur = object.glowSize * scale;
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = 0;
-        paint(object.glowColor || "#FFFFFF");
-        paint(object.glowColor || "#FFFFFF");
-        ctx.restore();
-      }
-
-      // Drop shadow.
-      if (object.shadow) {
-        ctx.save();
-        ctx.shadowColor = withAlpha(object.shadowColor || "#000000", object.shadowOpacity ?? 0.5);
-        ctx.shadowBlur = (object.shadowBlur || 0) * scale;
-        ctx.shadowOffsetX = (object.shadowOffsetX || 0) * scale;
-        ctx.shadowOffsetY = (object.shadowOffsetY || 0) * scale;
-        paint(color);
-        ctx.restore();
-      }
-
-      paint(color);
+      paintAll(ctx, scale);
     },
     { pad: effectPad(object), extraBottom: reflectionExtra }
   );
@@ -406,7 +454,7 @@ export const drawImage = (ctx, object, image, fill) => {
 
   withObjectTransform(ctx, object, () => {
     ctx.save();
-    roundedRect(ctx, 0, 0, object.width, object.height, radius);
+    roundedRect(ctx, 0, 0, object.width, object.height, radius, object.roundCorners);
     ctx.clip();
 
     if (image) {
@@ -426,7 +474,8 @@ export const drawImage = (ctx, object, image, fill) => {
         border / 2,
         object.width - border,
         object.height - border,
-        Math.max(0, radius - border / 2)
+        Math.max(0, radius - border / 2),
+        object.roundCorners
       );
       ctx.stroke();
     }

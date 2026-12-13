@@ -7,6 +7,8 @@
  *
  * All people are fictional and all photos are drawn illustrations.
  *
+ * Bump SAMPLE_TEMPLATE / SAMPLE_VERSION in demo.layout.js after changing them.
+ *
  * Usage (from /backend):  node scripts/generate-demo-assets.js
  */
 
@@ -22,6 +24,7 @@ import {
   DETAIL_ROWS,
   FOOTER,
   BRAND,
+  SAMPLE_TEMPLATE,
 } from "../src/modules/demo/demo.layout.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -34,36 +37,38 @@ const FONT = "Arial, Helvetica, sans-serif";
 /* Data                                                                */
 /* ------------------------------------------------------------------ */
 
+// Fictional students of the "Card Engine Academy of Heroes": comic-book
+// heroes' everyday names, with plain illustrated avatars (no character art).
 // [name, gender(f/m), course, batch start year, dob, blood group]
 const PEOPLE = [
-  ["Aarav Sharma", "m", "B.Tech Computer Science", 2023, "14 Mar 2005", "B+"],
-  ["Ananya Iyer", "f", "B.Tech Electronics", 2022, "02 Aug 2004", "O+"],
-  ["Rohan Mehta", "m", "BBA Business Analytics", 2024, "21 Jan 2006", "A+"],
-  ["Priya Nair", "f", "B.Des Communication Design", 2023, "09 Nov 2005", "AB+"],
-  ["Kabir Singh", "m", "B.Tech Mechanical", 2022, "30 Jun 2004", "O-"],
-  ["Meera Krishnan", "f", "B.Sc Data Science", 2024, "17 Apr 2006", "B+"],
-  ["Venkata Sai Krishna Raghavan", "m", "B.Tech Computer Science", 2023, "05 Sep 2005", "A-"],
-  ["Ishita Banerjee", "f", "BA Economics", 2022, "26 Dec 2004", "B-"],
-  ["Arjun Reddy", "m", "B.Tech Civil", 2024, "11 Feb 2006", "O+"],
-  ["Sara Thomas", "f", "B.Sc Biotechnology", 2023, "08 Jul 2005", "A+"],
-  ["Daniel Fernandes", "m", "BBA Finance", 2022, "19 Oct 2004", "AB-"],
-  ["Nisha Gupta", "f", "B.Tech Information Technology", 2024, "03 May 2006", "B+"],
-  ["Vikram Joshi", "m", "B.Arch Architecture", 2023, "24 Mar 2005", "O+"],
-  ["Aisha Khan", "f", "B.Tech Artificial Intelligence", 2022, "12 Jan 2004", "A+"],
-  ["Rahul Verma", "m", "B.Com Accounting", 2024, "29 Aug 2006", "B+"],
-  ["Kavya Menon", "f", "B.Des Product Design", 2023, "15 Feb 2005", "O-"],
-  ["Siddharth Rao", "m", "B.Tech Electrical", 2022, "07 Jun 2004", "A+"],
-  ["Emily Dsouza", "f", "BA Psychology", 2024, "20 Sep 2006", "AB+"],
-  ["Aditya Kulkarni", "m", "B.Sc Physics", 2023, "01 Dec 2005", "B-"],
-  ["Tanvi Deshpande", "f", "B.Tech Computer Science", 2022, "16 Apr 2004", "O+"],
-  ["Yusuf Ali", "m", "BBA Marketing", 2024, "10 Nov 2006", "A-"],
-  ["Riya Kapoor", "f", "BA Journalism & Mass Communication", 2023, "27 Jul 2005", "B+"],
-  ["Harish Chandrasekaran", "m", "B.Tech Aerospace", 2022, "04 Mar 2004", "O+"],
-  ["Zoya Siddiqui", "f", "B.Sc Mathematics", 2024, "22 Oct 2006", "A+"],
+  ["Peter Parker", "m", "B.Sc Physics", 2023, "10 Aug 2005", "AB+"],
+  ["Diana Prince", "f", "BA Ancient History", 2022, "22 Mar 2004", "O+"],
+  ["Bruce Wayne", "m", "MBA Corporate Strategy", 2024, "19 Feb 2006", "AB-"],
+  ["Natasha Romanoff", "f", "BA International Relations", 2023, "22 Nov 2005", "A+"],
+  ["Tony Stark", "m", "B.Tech Mechanical", 2022, "29 May 2004", "B+"],
+  ["Wanda Maximoff", "f", "B.Sc Psychology", 2024, "16 Feb 2006", "O-"],
+  ["Clark Kent", "m", "BA Journalism", 2023, "18 Jun 2005", "O+"],
+  ["Carol Danvers", "f", "B.Tech Aerospace", 2022, "24 Apr 2004", "A-"],
+  ["Barry Allen", "m", "B.Sc Forensic Science", 2024, "14 Mar 2006", "B+"],
+  ["Shuri", "f", "B.Tech Robotics", 2023, "01 Jan 2005", "A+"],
+  ["Steve Rogers", "m", "BA Military History", 2022, "04 Jul 2004", "O+"],
+  ["Barbara Gordon", "f", "B.Tech Computer Science", 2024, "05 Dec 2006", "B-"],
+  ["Bruce Banner", "m", "B.Sc Nuclear Physics", 2023, "18 Dec 2005", "AB+"],
+  ["Selina Kyle", "f", "B.Des Jewellery Design", 2022, "17 Mar 2004", "A+"],
+  ["Arthur Curry", "m", "B.Sc Marine Biology", 2024, "29 Jan 2006", "O-"],
+  ["Jean Grey", "f", "B.Sc Neuroscience", 2023, "11 Sep 2005", "B+"],
+  ["Hal Jordan", "m", "B.Tech Aeronautics", 2022, "20 Feb 2004", "A-"],
+  ["Kamala Khan", "f", "B.Tech Computer Science", 2024, "26 Jul 2006", "O+"],
+  ["Stephen Strange", "m", "MBBS Medicine", 2023, "18 Nov 2005", "AB-"],
+  ["Kara Danvers", "f", "BA Mass Communication", 2022, "08 Jun 2004", "B+"],
+  ["T'Challa Udaku", "m", "B.Sc Materials Science", 2024, "16 Feb 2006", "A+"],
+  ["Harleen Frances Quinzel", "f", "MA Clinical Psychology", 2023, "13 Apr 2005", "B-"],
+  ["Victor Stone", "m", "B.Tech Artificial Intelligence", 2022, "29 Jun 2004", "O+"],
+  ["Scott Lang", "m", "B.Tech Electrical", 2024, "06 Apr 2006", "A-"],
 ];
 
 const STUDENTS = PEOPLE.map(([name, gender, course, start, dob, blood], i) => ({
-  id: `NIT${String(start).slice(2)}${String(i + 1).padStart(3, "0")}`,
+  id: `CE${String(start).slice(2)}${String(i + 1).padStart(3, "0")}`,
   name,
   gender,
   course,
@@ -184,17 +189,17 @@ const writeTemplate = async () => {
   ctx.arc(W / 2, 62, 32, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = BRAND.primary;
-  ctx.font = `bold 34px ${FONT}`;
+  ctx.font = `bold 26px ${FONT}`;
   ctx.textAlign = "center";
-  ctx.fillText("N", W / 2, 75);
+  ctx.fillText("CE", W / 2, 72);
 
   // Institution name
   ctx.fillStyle = "#FFFFFF";
   ctx.font = `bold 40px ${FONT}`;
-  spacedText(ctx, "NORTHBRIDGE", W / 2, 148, 4, "center");
+  spacedText(ctx, "CARD ENGINE", W / 2, 148, 4, "center");
   ctx.fillStyle = BRAND.border;
   ctx.font = `600 17px ${FONT}`;
-  spacedText(ctx, "INSTITUTE OF TECHNOLOGY", W / 2, 178, 3, "center");
+  spacedText(ctx, "ACADEMY OF HEROES", W / 2, 178, 3, "center");
 
   // "Student Identity Card" pill
   ctx.font = `bold 15px ${FONT}`;
@@ -205,25 +210,8 @@ const writeTemplate = async () => {
   ctx.fillStyle = BRAND.heading;
   spacedText(ctx, "STUDENT IDENTITY CARD", W / 2, 218, 1.5, "center");
 
-  // Photo frame (photo itself is drawn by the generator)
-  const pad = 8;
-  ctx.save();
-  ctx.shadowColor = "rgba(38,37,35,0.18)";
-  ctx.shadowBlur = 24;
-  ctx.shadowOffsetY = 8;
-  roundRect(
-    ctx,
-    PHOTO_FRAME.x - pad,
-    PHOTO_FRAME.y - pad,
-    PHOTO_FRAME.width + pad * 2,
-    PHOTO_FRAME.height + pad * 2,
-    16
-  );
-  ctx.fillStyle = "#FFFFFF";
-  ctx.fill();
-  ctx.restore();
-  ctx.fillStyle = BRAND.border;
-  ctx.fillRect(PHOTO_FRAME.x, PHOTO_FRAME.y, PHOTO_FRAME.width, PHOTO_FRAME.height);
+  // The photo box draws its own border and rounded corners, so the
+  // background leaves that area plain.
 
   // Divider between name block and details
   ctx.strokeStyle = BRAND.border;
@@ -247,18 +235,10 @@ const writeTemplate = async () => {
   ctx.font = `bold 15px ${FONT}`;
   spacedText(ctx, "VALID TILL", 40, FOOTER.top + 30, 1.5);
 
-  // Decorative barcode
-  const rand = seeded(42);
-  let bx = W - 250;
-  ctx.fillStyle = "#FFFFFF";
-  while (bx < W - 40) {
-    const bw = 2 + Math.floor(rand() * 4);
-    ctx.fillRect(bx, FOOTER.top + 16, bw, 44);
-    bx += bw + 2 + Math.floor(rand() * 4);
-  }
+  // The barcode in the footer is a real barcode box in the layout.
 
   await fs.writeFile(
-    path.join(DEMO_DIR, "template-front.jpg"),
+    path.join(DEMO_DIR, SAMPLE_TEMPLATE),
     await canvas.encode("jpeg", 92)
   );
 };

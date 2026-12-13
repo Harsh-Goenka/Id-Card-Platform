@@ -11,6 +11,12 @@ export const toUnit = (px, card) =>
 export const fromUnit = (value, card) =>
   card.unit === "inch" ? value * card.dpi : (value * card.dpi) / 25.4;
 
+/**
+ * Keeps a converted value to 0.01 card pixels, so what the user typed
+ * (such as 7.5 pt) reads back the same instead of snapping to whole pixels.
+ */
+export const exact = (px) => Math.round(px * 100) / 100;
+
 export const toPt = (px, card) => (px * 72) / card.dpi;
 export const fromPt = (pt, card) => (pt * card.dpi) / 72;
 

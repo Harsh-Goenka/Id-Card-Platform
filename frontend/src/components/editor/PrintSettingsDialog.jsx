@@ -21,8 +21,8 @@ function PagePreview({ layout, card, twoSided }) {
   if (!layout.error) {
     for (let row = 0; row < layout.rows; row += 1) {
       for (let column = 0; column < layout.columns; column += 1) {
-        const x = layout.left + column * (layout.slotWidth + layout.gap);
-        const y = layout.top + row * (layout.slotHeight + layout.gap);
+        const x = layout.left + column * (layout.slotWidth + layout.gapX);
+        const y = layout.top + row * (layout.slotHeight + layout.gapY);
 
         if (layout.pair) {
           // Front then back, side by side (turned with the slot if rotated).
@@ -109,7 +109,13 @@ export default function PrintSettingsDialog({
   onCancel,
   onGenerate,
 }) {
-  const [settings, setSettings] = useState(() => ({ ...DEFAULT_PRINT, ...initial }));
+  const [settings, setSettings] = useState(() => {
+    const merged = { ...DEFAULT_PRINT, ...initial };
+    // Older saved settings had one spacing for both directions.
+    const old = initial?.gap ?? DEFAULT_PRINT.gapX;
+    delete merged.gap;
+    return { ...merged, gapX: initial?.gapX ?? old, gapY: initial?.gapY ?? old };
+  });
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -229,7 +235,7 @@ export default function PrintSettingsDialog({
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
               <NumberField
                 label="Page margin"
                 unit="mm"
@@ -240,13 +246,22 @@ export default function PrintSettingsDialog({
                 onChange={(value) => update({ margin: limit(value) })}
               />
               <NumberField
-                label="Space between cards"
+                label="Column gap"
                 unit="mm"
                 step={0.5}
                 min={0}
                 max={200}
-                value={settings.gap}
-                onChange={(value) => update({ gap: limit(value) })}
+                value={settings.gapX}
+                onChange={(value) => update({ gapX: limit(value) })}
+              />
+              <NumberField
+                label="Row gap"
+                unit="mm"
+                step={0.5}
+                min={0}
+                max={200}
+                value={settings.gapY}
+                onChange={(value) => update({ gapY: limit(value) })}
               />
             </div>
 

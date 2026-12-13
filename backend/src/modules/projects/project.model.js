@@ -42,6 +42,7 @@ const objectSchema = new mongoose.Schema(
     borderWidth: { type: Number, default: 0 },
     borderColor: { type: String, default: "#FFFFFF" },
     cornerRadius: { type: Number, default: 0 },
+    roundCorners: { type: [Boolean], default: undefined },
 
     // Barcode
     format: { type: String, default: "qrcode" },
@@ -97,6 +98,15 @@ const projectSchema =
         type: Boolean,
 
         default: false,
+
+      },
+
+      // Design version of a sample project (see demo.layout.js).
+      sampleVersion: {
+
+        type: Number,
+
+        default: 1,
 
       },
 

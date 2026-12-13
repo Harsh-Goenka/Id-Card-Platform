@@ -7,6 +7,13 @@
  * Text fields are drawn with their baseline at y + fontSize.
  */
 
+/**
+ * Bump when the sample design changes: existing sample projects are then
+ * reset to the new design, and browsers reload the new background file.
+ */
+export const SAMPLE_VERSION = 2;
+export const SAMPLE_TEMPLATE = "template-front-v2.jpg";
+
 export const CARD = {
   width: 54,
   height: 86,
@@ -70,6 +77,9 @@ export const buildSampleLayout = () => [
     rotation: 0,
     binding: "Student ID",
     fitMode: "cover",
+    borderWidth: 7,
+    borderColor: BRAND.accent,
+    cornerRadius: 22,
   },
   text("sample-name", {
     x: 40,
@@ -115,4 +125,25 @@ export const buildSampleLayout = () => [
     bold: true,
     color: "#FFFFFF",
   }),
+  {
+    // Scans as the student's ID, like a library or attendance card.
+    id: "sample-barcode",
+    type: "barcode",
+    x: 368,
+    y: FOOTER.top + 12,
+    width: 236,
+    height: 52,
+    rotation: 0,
+    binding: "Student ID",
+    staticText: "",
+    format: "code128",
+    errorLevel: "M",
+    showText: false,
+    color: "#262523",
+    backgroundColor: "#FFFFFF",
+    fontFamily: "Inter",
+    fontSize: 18,
+    bold: false,
+    italic: false,
+  },
 ];

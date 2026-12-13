@@ -29,7 +29,8 @@ export const DEFAULT_PRINT = {
   customHeight: 297,
   orientation: "portrait",
   margin: 5,
-  gap: 3,
+  gapX: 3, // between columns
+  gapY: 3, // between rows
   autoRotate: true,
   fit: "auto", // "auto": as many as fit; "custom": columns × rows below
   columns: 0,
@@ -63,8 +64,13 @@ const fitCount = (space, size, gap) => Math.max(0, Math.floor((space + gap) / (s
 export const computePrintLayout = (card, settings = DEFAULT_PRINT, sides = 1) => {
   const page = pageSizeMm(settings);
   const margin = Math.max(0, Number(settings.margin) || 0);
-  const gap = Math.max(0, Number(settings.gap) || 0);
+  // Older saved settings had one spacing for both directions.
+  const spacing = (value) => Math.max(0, Number(value ?? settings.gap) || 0);
+  const gapX = spacing(settings.gapX);
+  const gapY = spacing(settings.gapY);
   const pair = sides === 2 && settings.backLayout === "pair";
+  // Space between a card's front and back when they are printed side by side.
+  const gap = gapX;
 
   // A "unit" is one card, or a front and back side by side.
   const unitWidth = pair ? card.widthMm * 2 + gap : card.widthMm;
@@ -81,8 +87,8 @@ export const computePrintLayout = (card, settings = DEFAULT_PRINT, sides = 1) =>
       rotate,
       slotWidth,
       slotHeight,
-      maxColumns: fitCount(usableWidth, slotWidth, gap),
-      maxRows: fitCount(usableHeight, slotHeight, gap),
+      maxColumns: fitCount(usableWidth, slotWidth, gapX),
+      maxRows: fitCount(usableHeight, slotHeight, gapY),
     };
   };
 
@@ -98,6 +104,8 @@ export const computePrintLayout = (card, settings = DEFAULT_PRINT, sides = 1) =>
     page,
     margin,
     gap,
+    gapX,
+    gapY,
     pair,
     unitWidth,
     unitHeight,
@@ -138,8 +146,8 @@ export const computePrintLayout = (card, settings = DEFAULT_PRINT, sides = 1) =>
     }
   }
 
-  const blockWidth = columns * grid.slotWidth + (columns - 1) * gap;
-  const blockHeight = rows * grid.slotHeight + (rows - 1) * gap;
+  const blockWidth = columns * grid.slotWidth + (columns - 1) * gapX;
+  const blockHeight = rows * grid.slotHeight + (rows - 1) * gapY;
 
   return {
     ...base,
@@ -220,16 +228,16 @@ export default class PdfWriter {
    * dx is the image's offset (mm) inside its slot, before rotation.
    */
   writePage(items, { cutLines, back = false }) {
-    const { rotate, slotWidth, slotHeight, left, top, gap, page } = this.layout;
+    const { rotate, slotWidth, slotHeight, left, top, gapX, gapY, page } = this.layout;
     const cardWidth = this.card.widthMm * MM;
     const cardHeight = this.card.heightMm * MM;
     const commands = ["0.75 G 0.25 w"];
     const resources = [];
 
     items.forEach(({ column, row, images }) => {
-      const x = (left + column * (slotWidth + gap)) * MM;
+      const x = (left + column * (slotWidth + gapX)) * MM;
       // PDF y runs upwards from the bottom of the page.
-      const y = (page.height - top - (row + 1) * slotHeight - row * gap) * MM;
+      const y = (page.height - top - (row + 1) * slotHeight - row * gapY) * MM;
 
       // Slot space: unturned unit, origin at its bottom-left corner. Turned
       // backs face the other way, so they read upright once the sheet is

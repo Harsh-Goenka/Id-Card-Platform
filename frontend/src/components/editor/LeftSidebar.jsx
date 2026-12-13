@@ -259,7 +259,7 @@ export default function LeftSidebar() {
               <FileRow
                 icon={ImageIcon}
                 title="Photos"
-                description="A ZIP, or select the photos. Name each file after its row's ID, e.g. NIT23007.jpg."
+                description="A ZIP, or select the photos. Name each file after its row's ID, e.g. CE23007.jpg."
                 accept={PHOTOS_ACCEPT}
                 multiple
                 loaded={Boolean(meta?.photos)}
