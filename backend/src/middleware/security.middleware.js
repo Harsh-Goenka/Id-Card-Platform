@@ -1,27 +1,75 @@
-import { rateLimit } from "express-rate-limit";
+import jwt from "jsonwebtoken";
+import { rateLimit, ipKeyGenerator } from "express-rate-limit";
+import env from "../config/env.js";
 
 const minutes = (count) => count * 60 * 1000;
 
 const limitMessage = (message) => ({ success: false, message });
 
-/** General API limit per IP. */
+const ipKey = (req) => `ip:${ipKeyGenerator(req.ip)}`;
+
+/**
+ * Signed-in requests are counted per account, so a class or office sharing
+ * one internet connection doesn't share one limit. Everything else is
+ * counted per visitor IP.
+ */
+const accountOrIpKey = (req) => {
+  const header = req.headers.authorization || "";
+
+  if (header.startsWith("Bearer ")) {
+    try {
+      const { id } = jwt.verify(header.slice(7), env.JWT_ACCESS_SECRET, {
+        algorithms: ["HS256"],
+      });
+
+      if (id) {
+        return `user:${id}`;
+      }
+    } catch {
+      // Expired or invalid: fall back to the IP.
+    }
+  }
+
+  return ipKey(req);
+};
+
+/** General API limit: per account when signed in, otherwise per IP. */
 export const apiLimiter = rateLimit({
   windowMs: minutes(15),
-  limit: 600,
+  limit: 1000,
   standardHeaders: "draft-8",
   legacyHeaders: false,
+  keyGenerator: accountOrIpKey,
   message: limitMessage("Too many requests. Please wait a few minutes and try again."),
 });
 
-/** Sign-in and sign-up: slows down password guessing and mass sign-ups. */
-export const authLimiter = rateLimit({
+/** Wrong passwords for one account from one IP: stops password guessing. */
+const accountAuthLimiter = rateLimit({
   windowMs: minutes(15),
-  limit: 20,
+  limit: 10,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   skipSuccessfulRequests: true,
+  keyGenerator: (req) => {
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    return `${ipKey(req)}:${email.slice(0, 254)}`;
+  },
   message: limitMessage("Too many attempts. Please wait 15 minutes and try again."),
 });
+
+/** Failed sign-ins from one IP across all accounts: stops mass guessing. */
+const ipAuthLimiter = rateLimit({
+  windowMs: minutes(15),
+  limit: 100,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  keyGenerator: ipKey,
+  message: limitMessage("Too many attempts from this network. Please wait 15 minutes and try again."),
+});
+
+/** Sign-in and sign-up limits, applied together. */
+export const authLimiter = [ipAuthLimiter, accountAuthLimiter];
 
 /**
  * Removes keys that MongoDB treats as operators ($gt, $where…) or paths

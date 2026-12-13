@@ -19,8 +19,9 @@ mongoose.set("sanitizeFilter", true);
 
 const app = express();
 
-// Render (and most hosts) put one proxy in front: trust it for the client IP.
-app.set("trust proxy", 1);
+// Visitor -> Cloudflare -> Render load balancer -> app: three hops to trust
+// to read the visitor's real IP (checked on Render). Override with TRUST_PROXY.
+app.set("trust proxy", Number(process.env.TRUST_PROXY ?? 3));
 app.disable("x-powered-by");
 
 app.use(requestId);
@@ -57,18 +58,6 @@ app.use(
     maxAge: 600,
   })
 );
-
-// TEMPORARY: shows how the host forwards the visitor's IP. Remove after checking.
-app.get("/api/_ipcheck", (req, res) => {
-  res.json({
-    ip: req.ip,
-    ips: req.ips,
-    xff: req.headers["x-forwarded-for"] || null,
-    cf: req.headers["cf-connecting-ip"] || null,
-    trueClient: req.headers["true-client-ip"] || null,
-    xReal: req.headers["x-real-ip"] || null,
-  });
-});
 
 app.get("/api/health", (req, res) => {
   res.status(200).json({ success: true, message: "Server Running" });
