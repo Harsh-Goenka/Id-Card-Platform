@@ -89,7 +89,7 @@ export default function HeroSection() {
             {/* Heading */}
 
             <h1
-              className="mt-8 text-6xl font-extrabold leading-[1.05] lg:text-7xl"
+              className="mt-8 text-[2.6rem] font-extrabold leading-[1.05] sm:text-6xl lg:text-7xl"
               style={{
                 color: "var(--heading)",
               }}

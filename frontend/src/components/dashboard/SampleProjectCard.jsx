@@ -41,7 +41,7 @@ export default function SampleProjectCard({
         type="button"
         onClick={onClick}
         disabled={loading}
-        className="group relative w-full overflow-hidden rounded-[30px] p-8 text-left disabled:cursor-wait"
+        className="group relative w-full overflow-hidden rounded-[30px] p-5 text-left sm:p-8 disabled:cursor-wait"
         style={{
           background:
             "linear-gradient(135deg, var(--primary), var(--primary-hover))",
@@ -63,9 +63,9 @@ export default function SampleProjectCard({
         />
 
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-start gap-6">
+          <div className="flex items-start gap-4 sm:gap-6">
             <div
-              className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-3xl"
+              className="hidden h-[72px] w-[72px] shrink-0 sm:flex items-center justify-center rounded-3xl"
               style={{
                 background: "rgba(255,255,255,.12)",
               }}
@@ -74,7 +74,7 @@ export default function SampleProjectCard({
             </div>
 
             <div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <h2 className="text-2xl font-bold">
                   Live Demo
                 </h2>

@@ -6,6 +6,7 @@ import {
   ImageIcon,
   LayoutTemplate,
   Loader2,
+  QrCode,
   ShieldCheck,
   Type,
   UserSquare2,
@@ -13,7 +14,11 @@ import {
 
 import { useEditor } from "../../context/EditorContext";
 import { useProjectAssets } from "../../context/ProjectAssetsContext";
-import { createImageObject, createTextObject } from "../../utils/objectFactory";
+import {
+  createBarcodeObject,
+  createImageObject,
+  createTextObject,
+} from "../../utils/objectFactory";
 import {
   PHOTOS_ACCEPT,
   SPREADSHEET_ACCEPT,
@@ -101,7 +106,7 @@ function FileRow({ icon: Icon, title, description, accept, multiple, loaded, det
 }
 
 export default function LeftSidebar() {
-  const { project, addObject } = useEditor();
+  const { project, addObject, twoSided, activeSide } = useEditor();
   const { status, meta, cardPixels, addSpreadsheet, addPhotos, addTemplate } = useProjectAssets();
   const [busy, setBusy] = useState({});
 
@@ -141,10 +146,10 @@ export default function LeftSidebar() {
       }
     });
 
-  const onTemplate = ([file]) =>
-    run("front", "Reading image…", async () => {
-      const result = await addTemplate("front", file);
-      toast.success("Card background added");
+  const onTemplate = (side) => ([file]) =>
+    run(side, "Reading image…", async () => {
+      const result = await addTemplate(side, file);
+      toast.success(twoSided ? `${side === "front" ? "Front" : "Back"} background added` : "Card background added");
 
       if (result.warning) {
         toast.warning(result.warning, { duration: 9000 });
@@ -186,7 +191,23 @@ export default function LeftSidebar() {
               tone="#6E7F6A"
               onClick={() => addObject(createImageObject(cardPixels))}
             />
+            <AddButton
+              icon={QrCode}
+              label="QR code or barcode"
+              hint="Scans to a column's value"
+              tone="#4E5A6B"
+              onClick={() => addObject(createBarcodeObject(cardPixels))}
+            />
           </div>
+          {twoSided && (
+            <p className="mt-3 text-xs" style={{ color: "var(--muted)" }}>
+              Adding to the{" "}
+              <span className="font-semibold" style={{ color: "var(--heading)" }}>
+                {activeSide === "back" ? "back" : "front"}
+              </span>
+              . Click Front or Back above the card to switch.
+            </p>
+          )}
         </section>
 
         <div className="h-px" style={{ background: "var(--border)" }} />
@@ -248,18 +269,30 @@ export default function LeftSidebar() {
                 onFiles={onPhotos}
                 readOnly={isSample}
               />
-              <FileRow
-                icon={LayoutTemplate}
-                title="Card background"
-                description={`JPG or PNG of the blank card design. Best size: ${cardPixels.width} × ${cardPixels.height} px.`}
-                accept={TEMPLATE_ACCEPT}
-                loaded={Boolean(meta?.template?.front)}
-                detail={meta?.template?.front?.name}
-                elsewhere={elsewhere(project.template?.front?.uploaded, project.template?.front?.originalName)}
-                busy={busy.front}
-                onFiles={onTemplate}
-                readOnly={isSample}
-              />
+              {(twoSided ? ["front", "back"] : ["front"]).map((side) => (
+                <FileRow
+                  key={side}
+                  icon={LayoutTemplate}
+                  title={
+                    twoSided
+                      ? side === "front"
+                        ? "Front background"
+                        : "Back background"
+                      : "Card background"
+                  }
+                  description={`JPG or PNG of the blank ${twoSided ? side : "card"} design. Best size: ${cardPixels.width} × ${cardPixels.height} px.`}
+                  accept={TEMPLATE_ACCEPT}
+                  loaded={Boolean(meta?.template?.[side])}
+                  detail={meta?.template?.[side]?.name}
+                  elsewhere={elsewhere(
+                    project.template?.[side]?.uploaded,
+                    project.template?.[side]?.originalName
+                  )}
+                  busy={busy[side]}
+                  onFiles={onTemplate(side)}
+                  readOnly={isSample && side === "front"}
+                />
+              ))}
             </div>
           )}
         </section>

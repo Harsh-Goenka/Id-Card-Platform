@@ -121,8 +121,10 @@ export default function GenerationDialog({ state, onCancel, onClose }) {
               ) : (
                 "The ZIP file is in your downloads"
               )}{" "}
-              {state.seconds < 1 ? "in under a second" : `in ${formatTime(state.seconds)}`}. It holds one JPEG per card and{" "}
-              <span className="font-semibold">print-sheets.pdf</span>, A4 pages with cut lines.
+              {state.seconds < 1 ? "in under a second" : `in ${formatTime(state.seconds)}`}. It holds{" "}
+              {state.sides > 1 ? "a front and a back JPEG for each card" : "one JPEG per card"}, at
+              true print size, and <span className="font-semibold">print-sheets.pdf</span>, ready to
+              print.
             </p>
 
             {state.missingPhotos > 0 && (
@@ -133,6 +135,18 @@ export default function GenerationDialog({ state, onCancel, onClose }) {
                 <AlertTriangle size={18} className="shrink-0" />
                 {state.missingPhotos} {state.missingPhotos === 1 ? "card has" : "cards have"} no photo,
                 because no file name matched. Check the photo names, then generate again.
+              </p>
+            )}
+
+            {state.badCodes > 0 && (
+              <p
+                className="mt-3 flex gap-2 rounded-2xl p-3 text-sm"
+                style={{ background: "#FBF1E4", color: "#7A4B12" }}
+              >
+                <AlertTriangle size={18} className="shrink-0" />
+                {state.badCodes} {state.badCodes === 1 ? "card is" : "cards are"} missing a barcode,
+                because the value didn't suit the barcode type (for example letters in an EAN-13).
+                Choose another type, such as Code 128 or QR code, and generate again.
               </p>
             )}
 

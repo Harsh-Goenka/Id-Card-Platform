@@ -1,8 +1,11 @@
 import CardObject from "./CardObject";
 import { useEditor } from "../../context/EditorContext";
+import { objectsOnSide } from "../../lib/render/cardRenderer";
 
-export default function ObjectLayer() {
+export default function ObjectLayer({ side = "front" }) {
   const { objects } = useEditor();
 
-  return objects.map((object) => <CardObject key={object.id} object={object} />);
+  return objectsOnSide(objects, side).map((object) => (
+    <CardObject key={object.id} object={object} />
+  ));
 }

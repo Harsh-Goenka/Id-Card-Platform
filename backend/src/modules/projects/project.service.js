@@ -247,3 +247,21 @@ export const saveAssetInfo = async (userId, projectId, info = {}) => {
 
   return project;
 };
+
+/** Saves project settings: one or two card sides, and print sheet settings. */
+export const saveSettings = async (userId, projectId, settings) => {
+  const project = await findProjectForUser(userId, projectId);
+
+  if (settings.sides) {
+    project.card.sides = settings.sides;
+  }
+
+  if (settings.print) {
+    project.print = settings.print;
+    project.markModified("print");
+  }
+
+  await project.save();
+
+  return project;
+};

@@ -1,12 +1,13 @@
 /**
  * Generation worker: renders cards on an OffscreenCanvas and returns JPEG
- * bytes. Several of these run in parallel, one per spare CPU core.
- * Photos are read straight from IndexedDB, so they never pass through the
- * main thread.
+ * bytes (one per card side). Several of these run in parallel, one per
+ * spare CPU core. Photos are read straight from IndexedDB, so they never
+ * pass through the main thread.
  */
 import { cellText, drawCard, photoKey } from "../render/cardRenderer";
 import { getPhoto } from "../storage/localProjectStore";
 import { fontsInLayout, loadFonts } from "../render/fonts";
+import { setJpegDpi } from "./jpegDpi";
 
 let state = null;
 
@@ -37,49 +38,65 @@ const loadPhotos = async (objects, record) => {
 };
 
 const render = async ({ index, record }) => {
-  const { canvas, ctx, card, objects, background, quality } = state;
-  const photos = await loadPhotos(objects, record);
-
-  drawCard(ctx, {
-    width: card.width,
-    height: card.height,
-    background,
-    objects,
-    record,
-    getPhoto: (object) => photos.get(object.id) || null,
-  });
-
+  const { canvas, ctx, card, sides, quality, dpi } = state;
+  const images = [];
   let missing = 0;
+  let badCodes = 0;
 
-  for (const bitmap of photos.values()) {
-    if (bitmap) {
-      bitmap.close();
-    } else {
-      missing += 1;
+  for (const side of sides) {
+    const photos = await loadPhotos(side.objects, record);
+
+    badCodes += drawCard(ctx, {
+      width: card.width,
+      height: card.height,
+      background: side.background,
+      objects: side.objects,
+      record,
+      getPhoto: (object) => photos.get(object.id) || null,
+    });
+
+    for (const bitmap of photos.values()) {
+      if (bitmap) {
+        bitmap.close();
+      } else {
+        missing += 1;
+      }
     }
+
+    const blob = await canvas.convertToBlob({ type: "image/jpeg", quality });
+    images.push(setJpegDpi(new Uint8Array(await blob.arrayBuffer()), dpi));
   }
 
-  const blob = await canvas.convertToBlob({ type: "image/jpeg", quality });
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-
-  self.postMessage({ type: "card", index, bytes, missing }, [bytes.buffer]);
+  self.postMessage(
+    { type: "card", index, images, missing, badCodes },
+    images.map((bytes) => bytes.buffer)
+  );
 };
 
 self.onmessage = async ({ data }) => {
   try {
     if (data.type === "init") {
-      await loadFonts(fontsInLayout(data.objects), self.fonts);
+      await loadFonts(
+        data.sides.flatMap((side) => fontsInLayout(side.objects)),
+        self.fonts
+      );
 
       const canvas = new OffscreenCanvas(data.card.width, data.card.height);
 
       state = {
         projectId: data.projectId,
         card: data.card,
-        objects: data.objects,
         quality: data.quality,
+        dpi: data.dpi,
         canvas,
         ctx: canvas.getContext("2d"),
-        background: data.template ? await createImageBitmap(data.template) : null,
+        sides: await Promise.all(
+          data.sides.map(async (side) => ({
+            name: side.name,
+            objects: side.objects,
+            background: side.template ? await createImageBitmap(side.template) : null,
+          }))
+        ),
       };
 
       self.postMessage({ type: "ready" });

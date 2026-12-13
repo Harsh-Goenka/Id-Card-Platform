@@ -9,7 +9,7 @@ export default function CTASection() {
 
   return (
 
-    <section  id="cta" className="py-28">
+    <section  id="cta" className="py-16 md:py-28">
 
       <motion.div
 
@@ -60,7 +60,7 @@ export default function CTASection() {
 
         <h2
 
-          className="mt-8 text-5xl font-bold"
+          className="mt-8 text-3xl font-bold sm:text-5xl"
 
           style={{
             color:"var(--heading)",

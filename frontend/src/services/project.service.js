@@ -125,3 +125,9 @@ export const saveAssetInfo = async (projectId, info) => {
   const response = await api.patch(`/projects/${projectId}/assets`, info);
   return response.data;
 };
+
+// Saves one- or two-sided cards and/or print sheet settings.
+export const saveProjectSettings = async (projectId, settings) => {
+  const response = await api.patch(`/projects/${projectId}/settings`, settings);
+  return response.data;
+};

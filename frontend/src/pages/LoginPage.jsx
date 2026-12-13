@@ -49,7 +49,7 @@ export default function LoginPage() {
   return (
 
 <div
-  className="relative flex min-h-screen items-center justify-center overflow-hidden px-6 py-12"
+  className="relative flex min-h-screen items-center justify-center overflow-hidden px-3 py-6 sm:px-6 sm:py-12"
   style={{
     background: "var(--background)",
   }}
@@ -89,7 +89,7 @@ export default function LoginPage() {
       duration:.7,
     }}
 
-    className="relative grid w-full max-w-6xl overflow-hidden rounded-[36px] lg:grid-cols-2"
+    className="relative grid w-full max-w-6xl overflow-hidden rounded-[28px] sm:rounded-[36px] lg:grid-cols-2"
 
     style={{
 
@@ -335,7 +335,7 @@ export default function LoginPage() {
 
     {/* RIGHT */}
 
-    <div className="p-12 lg:p-16">
+    <div className="p-6 sm:p-12 lg:p-16">
 
       {/* Right form comes next */}
       <form
@@ -355,7 +355,7 @@ export default function LoginPage() {
   </span>
 
   <h2
-    className="mt-8 text-4xl font-bold"
+    className="mt-6 text-3xl font-bold sm:mt-8 sm:text-4xl"
     style={{
       color: "var(--heading)",
     }}

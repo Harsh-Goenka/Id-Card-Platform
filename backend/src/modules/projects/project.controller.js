@@ -1,7 +1,7 @@
 import asyncHandler from "../../utils/asyncHandler.js";
 import ApiResponse from "../../utils/apiResponse.js";
 
-import { createProjectSchema, layoutSchema } from "./project.validation.js";
+import { createProjectSchema, layoutSchema, settingsSchema } from "./project.validation.js";
 import { getOrCreateSampleProject } from "../demo/demo.service.js";
 
 import {
@@ -11,6 +11,7 @@ import {
   deleteProject,
   saveLayout,
   saveAssetInfo,
+  saveSettings,
 } from "./project.service.js";
 
 export const create =
@@ -155,4 +156,12 @@ export const updateAssets = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(new ApiResponse("Project files updated", project));
+});
+
+export const updateSettings = asyncHandler(async (req, res) => {
+  const project = await saveSettings(req.user._id, req.params.id, settingsSchema.parse(req.body));
+
+  return res
+    .status(200)
+    .json(new ApiResponse("Project settings saved", { card: project.card, print: project.print }));
 });

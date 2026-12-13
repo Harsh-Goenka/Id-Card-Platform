@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 
-import { saveLayout } from "../services/project.service";
+import { saveLayout, saveProjectSettings } from "../services/project.service";
 
 const EditorContext = createContext();
 
@@ -17,8 +17,12 @@ export const EditorProvider = ({ children }) => {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [clipboardObject, setClipboardObject] = useState(null);
+  const [activeSide, setActiveSide] = useState("front");
   const timer = useRef(null);
   const objects = project?.layout?.objects ?? [];
+  const twoSided = project?.card?.sides === "double";
+  // New boxes go on the side being edited.
+  const currentSide = twoSided ? activeSide : "front";
 
   const updateProject = (callback) => {
     setProject((previous) => {
@@ -27,7 +31,8 @@ export const EditorProvider = ({ children }) => {
     });
   };
 
-  const addObject = (object) => {
+  const addObject = (input) => {
+    const object = { ...input, side: input.side || currentSide };
     updateProject((previous) => ({
       ...previous,
       layout: {
@@ -40,6 +45,39 @@ export const EditorProvider = ({ children }) => {
     }));
     setDirty(true);
     setSelectedObjectId(object.id);
+  };
+
+  /** Selects a box and makes its side the active one. */
+  const selectObject = (id) => {
+    setSelectedObjectId(id);
+    const object = objects.find((item) => item.id === id);
+
+    if (object) {
+      setActiveSide(object.side || "front");
+    }
+  };
+
+  /** Turns the back side on or off, and saves it. */
+  const setSides = async (sides) => {
+    const previous = project.card.sides || "single";
+    updateProject((current) => ({ ...current, card: { ...current.card, sides } }));
+
+    if (sides === "single") {
+      setActiveSide("front");
+    }
+
+    try {
+      await saveProjectSettings(project._id, { sides });
+    } catch (error) {
+      updateProject((current) => ({ ...current, card: { ...current.card, sides: previous } }));
+      throw error;
+    }
+  };
+
+  /** Remembers print settings for next time (best effort). */
+  const savePrintSettings = (print) => {
+    updateProject((current) => ({ ...current, print }));
+    return saveProjectSettings(project._id, { print }).catch(() => {});
   };
 
   const updateObject = (id, updates) => {
@@ -98,6 +136,8 @@ export const EditorProvider = ({ children }) => {
     object.id = crypto.randomUUID();
     object.x += 15;
     object.y += 15;
+    // Paste onto the side being edited, so boxes can be copied front to back.
+    object.side = currentSide;
     addObject(object);
   };
 
@@ -145,6 +185,12 @@ export const EditorProvider = ({ children }) => {
         updateObject,
         selectedObjectId,
         setSelectedObjectId,
+        selectObject,
+        activeSide: currentSide,
+        setActiveSide,
+        twoSided,
+        setSides,
+        savePrintSettings,
         deleteSelectedObject,
         clearSelection,
         saveProject,

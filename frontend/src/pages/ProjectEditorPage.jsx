@@ -23,8 +23,10 @@ import RightSidebar from "../components/editor/RightSidebar";
 import BottomStatusBar from "../components/editor/BottomStatusBar";
 import LeaveProjectDialog from "../components/editor/LeaveProjectDialog";
 import GenerationDialog from "../components/editor/GenerationDialog";
+import PrintSettingsDialog from "../components/editor/PrintSettingsDialog";
 import { ProjectAssetsProvider } from "../context/ProjectAssetsContext";
-import useCardGeneration from "../hooks/useCardGeneration";
+import useCardGeneration, { cardSizeMm } from "../hooks/useCardGeneration";
+import { useProjectAssets } from "../context/ProjectAssetsContext";
 import useLeaveProjectGuard from "../hooks/useLeaveProjectGuard";
 
 function EditorContent() {
@@ -232,6 +234,17 @@ function EditorContent() {
 
 function EditorWorkspace({ onBusyChange }) {
   const generation = useCardGeneration();
+  const { project, twoSided, selectedObjectId } = useEditor();
+  const { rowCount, cardPixels } = useProjectAssets();
+  const [printOpen, setPrintOpen] = useState(false);
+  // Phones show one panel at a time under the card; selecting a box opens its settings.
+  const [mobileTab, setMobileTab] = useState("add");
+  const [lastSelected, setLastSelected] = useState(selectedObjectId);
+
+  if (selectedObjectId !== lastSelected) {
+    setLastSelected(selectedObjectId);
+    if (selectedObjectId) setMobileTab("edit");
+  }
 
   useEffect(() => {
     onBusyChange(generation.active);
@@ -244,15 +257,66 @@ function EditorWorkspace({ onBusyChange }) {
       aria-hidden={generation.state.phase !== "idle" || undefined}
     >
       <EditorHeader
-        onGenerate={generation.start}
+        onGenerate={() => {
+          if (generation.canGenerate()) {
+            setPrintOpen(true);
+          }
+        }}
         generating={generation.active}
       />
       <div className="flex flex-1 flex-col lg:flex-row lg:overflow-hidden">
-        <CanvasArea />
-        <LeftSidebar />
-        <RightSidebar />
+        <div className="sticky top-0 z-20 flex flex-col lg:static lg:contents">
+          <CanvasArea />
+          <div
+            role="tablist"
+            aria-label="Editor panels"
+            className="flex border-b lg:hidden"
+            style={{ background: "var(--surface)", borderColor: "var(--border)" }}
+          >
+            {[
+              ["add", "Add & files"],
+              ["edit", selectedObjectId ? "Selected box" : "Card settings"],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={mobileTab === id}
+                onClick={() => setMobileTab(id)}
+                className="flex-1 py-3 text-sm font-semibold"
+                style={{
+                  color: mobileTab === id ? "var(--primary)" : "var(--muted)",
+                  boxShadow: mobileTab === id ? "inset 0 -2px 0 var(--primary)" : "none",
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className={mobileTab === "add" ? "contents" : "hidden lg:contents"}>
+          <LeftSidebar />
+        </div>
+        <div className={mobileTab === "edit" ? "contents" : "hidden lg:contents"}>
+          <RightSidebar />
+        </div>
       </div>
       <BottomStatusBar />
+      {printOpen && (
+        <PrintSettingsDialog
+          open
+          initial={project.print || undefined}
+          card={cardSizeMm(project.card)}
+          pixels={{ ...cardPixels, dpi: project.card.dpi }}
+          rowCount={rowCount}
+          twoSided={twoSided}
+          onCancel={() => setPrintOpen(false)}
+          onGenerate={(settings) => {
+            setPrintOpen(false);
+            generation.start(settings);
+          }}
+        />
+      )}
       <GenerationDialog
         state={generation.state}
         onCancel={generation.cancel}

@@ -38,7 +38,7 @@ export default function FeaturesSection() {
           </span>
 
           <h2
-            className="mt-8 text-5xl font-bold leading-tight"
+            className="mt-8 text-3xl font-bold leading-tight sm:text-5xl"
             style={{
               color:"var(--heading)",
             }}
@@ -405,7 +405,7 @@ export default function FeaturesSection() {
               >
 
                 <div
-                  className="mx-auto aspect-[1/1.4] w-[250px] rounded-xl"
+                  className="mx-auto aspect-[1/1.4] w-full max-w-[250px] rounded-xl"
                   style={{
                     background:"white",
                     border:"1px solid var(--border)",

@@ -4,9 +4,9 @@ export default function PublicLayout({
   children,
 }) {
   return (
-    <>
+    <div style={{ overflowX: "clip" }}>
       <Navbar />
       {children}
-    </>
+    </div>
   );
 }

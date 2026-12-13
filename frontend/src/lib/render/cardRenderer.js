@@ -9,6 +9,8 @@
  * Works on a DOM canvas and on an OffscreenCanvas inside a worker.
  */
 
+import { code128, code39, datamatrix, ean13, pdf417, qrcode, upca } from "bwip-js/browser";
+
 export { ALL_FONTS as FONT_FAMILIES } from "./fonts";
 
 export const MIN_FONT_SIZE = 6;
@@ -169,7 +171,53 @@ export const layoutText = (ctx, object, text) => {
   return { fontSize, lines };
 };
 
-const withObjectTransform = (ctx, object, draw) => {
+/* ---------- Shared helpers ---------- */
+
+/** "#RRGGBB" (or #RGB) plus an opacity, as an rgba() colour. */
+export const withAlpha = (hex, alpha) => {
+  let value = String(hex || "#000000").replace("#", "");
+
+  if (value.length === 3) {
+    value = value.split("").map((char) => char + char).join("");
+  }
+
+  const number = parseInt(value.slice(0, 6), 16) || 0;
+  return `rgba(${(number >> 16) & 255}, ${(number >> 8) & 255}, ${number & 255}, ${alpha})`;
+};
+
+/**
+ * Canvas shadows are measured in screen pixels, not in the drawing's units.
+ * This is how many screen pixels one card pixel is, so effects look the same
+ * in the editor (zoomed) as in the generated card.
+ */
+const deviceScale = (ctx) => {
+  const matrix = ctx.getTransform?.();
+  return matrix ? Math.hypot(matrix.a, matrix.b) || 1 : 1;
+};
+
+const roundedRect = (ctx, x, y, width, height, radius) => {
+  const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+
+  ctx.beginPath();
+
+  if (r === 0) {
+    ctx.rect(x, y, width, height);
+    return;
+  }
+
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + width, y, x + width, y + height, r);
+  ctx.arcTo(x + width, y + height, x, y + height, r);
+  ctx.arcTo(x, y + height, x, y, r);
+  ctx.arcTo(x, y, x + width, y, r);
+  ctx.closePath();
+};
+
+/**
+ * Moves to the box's corner and rotates. Drawing is clipped to the box,
+ * grown by `pad` on every side and `extraBottom` below (for text effects).
+ */
+const withObjectTransform = (ctx, object, draw, { pad = 0, extraBottom = 0 } = {}) => {
   ctx.save();
   ctx.translate(object.x, object.y);
 
@@ -178,7 +226,7 @@ const withObjectTransform = (ctx, object, draw) => {
   }
 
   ctx.beginPath();
-  ctx.rect(0, 0, object.width, object.height);
+  ctx.rect(-pad, -pad, object.width + pad * 2, object.height + pad * 2 + extraBottom);
   ctx.clip();
 
   draw();
@@ -186,51 +234,140 @@ const withObjectTransform = (ctx, object, draw) => {
   ctx.restore();
 };
 
+/* ---------- Text ---------- */
+
+/** How far outside the box an effect can reach, in card pixels. */
+const effectPad = (object) =>
+  Math.max(
+    object.strokeWidth > 0 ? object.strokeWidth : 0,
+    object.glow ? (object.glowSize || 0) * 1.5 : 0,
+    object.shadow
+      ? (object.shadowBlur || 0) * 1.5 +
+          Math.max(Math.abs(object.shadowOffsetX || 0), Math.abs(object.shadowOffsetY || 0))
+      : 0
+  );
+
 export const drawText = (ctx, object, text) => {
   if (!text) {
     return;
   }
 
-  withObjectTransform(ctx, object, () => {
-    const { fontSize, lines } = layoutText(ctx, object, text);
-    const lineHeight = fontSize * LINE_HEIGHT;
+  const { fontSize, lines } = layoutText(ctx, object, text);
+  const lineHeight = fontSize * LINE_HEIGHT;
 
-    ctx.font = fontString(object, fontSize);
-    ctx.fillStyle = object.color || "#000000";
-    ctx.textBaseline = "alphabetic";
-    ctx.textAlign = "left";
+  const placed = [];
 
-    lines.forEach((line, index) => {
-      const baseline = fontSize * BASELINE_RATIO + index * lineHeight;
+  lines.forEach((line, index) => {
+    const baseline = fontSize * BASELINE_RATIO + index * lineHeight;
 
-      if (baseline - fontSize > object.height) {
-        return;
-      }
-
-      const width = ctx.measureText(line).width;
-      const x =
-        object.textAlign === "center"
-          ? (object.width - width) / 2
-          : object.textAlign === "right"
-            ? object.width - width
-            : 0;
-
-      ctx.fillText(line, x, baseline);
-
-      if (object.underline && line) {
-        const thickness = Math.max(1, fontSize / 15);
-        ctx.fillRect(x, baseline + fontSize * 0.1, width, thickness);
-      }
-    });
+    if (baseline - fontSize <= object.height) {
+      placed.push({ line, baseline });
+    }
   });
-};
 
-/** Draws an image into a box using the object's fit mode. */
-export const drawImage = (ctx, object, image) => {
-  if (!image) {
+  if (placed.length === 0) {
     return;
   }
 
+  // Bottom of the text block: last baseline plus the descenders.
+  const mirrorY = placed[placed.length - 1].baseline + fontSize * 0.25;
+  const gap = object.reflectionGap || 0;
+  const reflectionExtra = object.reflection ? Math.max(0, mirrorY + gap - object.height) + mirrorY : 0;
+
+  withObjectTransform(
+    ctx,
+    object,
+    () => {
+      const scale = deviceScale(ctx);
+
+      ctx.font = fontString(object, fontSize);
+      ctx.textBaseline = "alphabetic";
+      ctx.textAlign = "left";
+      ctx.lineJoin = "round";
+      ctx.miterLimit = 2;
+
+      const positions = placed.map(({ line, baseline }) => {
+        const width = ctx.measureText(line).width;
+        const x =
+          object.textAlign === "center"
+            ? (object.width - width) / 2
+            : object.textAlign === "right"
+              ? object.width - width
+              : 0;
+
+        return { line, baseline, x, width };
+      });
+
+      const strokeWidth = object.strokeWidth > 0 ? object.strokeWidth : 0;
+
+      const paint = (fill, { stroke = true } = {}) => {
+        positions.forEach(({ line, baseline, x, width }) => {
+          if (stroke && strokeWidth) {
+            // Twice as wide, then the fill covers the inner half: an outside outline.
+            ctx.lineWidth = strokeWidth * 2;
+            ctx.strokeStyle = object.strokeColor || "#FFFFFF";
+            ctx.strokeText(line, x, baseline);
+          }
+
+          ctx.fillStyle = fill;
+          ctx.fillText(line, x, baseline);
+
+          if (object.underline && line) {
+            ctx.fillRect(x, baseline + fontSize * 0.1, width, Math.max(1, fontSize / 15));
+          }
+        });
+      };
+
+      const color = object.color || "#000000";
+
+      // Reflection: a faded, upside-down copy under the text.
+      if (object.reflection) {
+        ctx.save();
+        ctx.translate(0, mirrorY * 2 + gap);
+        ctx.scale(1, -1);
+
+        const top = positions[0].baseline - fontSize;
+        const fade = ctx.createLinearGradient(0, mirrorY, 0, top + (mirrorY - top) * 0.15);
+        fade.addColorStop(0, withAlpha(color, object.reflectionOpacity ?? 0.35));
+        fade.addColorStop(1, withAlpha(color, 0));
+
+        paint(fade, { stroke: false });
+        ctx.restore();
+      }
+
+      // Glow: a soft halo in the glow colour, drawn twice for strength.
+      if (object.glow && object.glowSize > 0) {
+        ctx.save();
+        ctx.shadowColor = object.glowColor || "#FFFFFF";
+        ctx.shadowBlur = object.glowSize * scale;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+        paint(object.glowColor || "#FFFFFF");
+        paint(object.glowColor || "#FFFFFF");
+        ctx.restore();
+      }
+
+      // Drop shadow.
+      if (object.shadow) {
+        ctx.save();
+        ctx.shadowColor = withAlpha(object.shadowColor || "#000000", object.shadowOpacity ?? 0.5);
+        ctx.shadowBlur = (object.shadowBlur || 0) * scale;
+        ctx.shadowOffsetX = (object.shadowOffsetX || 0) * scale;
+        ctx.shadowOffsetY = (object.shadowOffsetY || 0) * scale;
+        paint(color);
+        ctx.restore();
+      }
+
+      paint(color);
+    },
+    { pad: effectPad(object), extraBottom: reflectionExtra }
+  );
+};
+
+/* ---------- Photos ---------- */
+
+const drawFitted = (ctx, object, image) => {
+  const { width, height } = object;
   const sourceWidth = image.width;
   const sourceHeight = image.height;
 
@@ -238,37 +375,331 @@ export const drawImage = (ctx, object, image) => {
     return;
   }
 
-  withObjectTransform(ctx, object, () => {
-    const { width, height } = object;
+  if (object.fitMode === "stretch") {
+    ctx.drawImage(image, 0, 0, width, height);
+    return;
+  }
 
-    if (object.fitMode === "stretch") {
-      ctx.drawImage(image, 0, 0, width, height);
-      return;
-    }
+  const scale =
+    object.fitMode === "contain"
+      ? Math.min(width / sourceWidth, height / sourceHeight)
+      : Math.max(width / sourceWidth, height / sourceHeight);
 
-    const scale =
-      object.fitMode === "contain"
-        ? Math.min(width / sourceWidth, height / sourceHeight)
-        : Math.max(width / sourceWidth, height / sourceHeight);
+  const drawWidth = sourceWidth * scale;
+  const drawHeight = sourceHeight * scale;
 
-    const drawWidth = sourceWidth * scale;
-    const drawHeight = sourceHeight * scale;
-
-    ctx.drawImage(
-      image,
-      (width - drawWidth) / 2,
-      (height - drawHeight) / 2,
-      drawWidth,
-      drawHeight
-    );
-  });
+  ctx.drawImage(image, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
 };
 
 /**
- * Draws one full card.
+ * Draws a photo box: the photo clipped to the rounded corners, then the
+ * border on top. `fill(ctx)` draws the contents when there is no photo
+ * (the editor uses it for a placeholder).
+ */
+export const drawImage = (ctx, object, image, fill) => {
+  const radius = object.cornerRadius || 0;
+  const border = object.borderWidth > 0 ? object.borderWidth : 0;
+
+  if (!image && !fill && !border) {
+    return;
+  }
+
+  withObjectTransform(ctx, object, () => {
+    ctx.save();
+    roundedRect(ctx, 0, 0, object.width, object.height, radius);
+    ctx.clip();
+
+    if (image) {
+      drawFitted(ctx, object, image);
+    } else if (fill) {
+      fill(ctx);
+    }
+
+    ctx.restore();
+
+    if (border) {
+      ctx.lineWidth = border;
+      ctx.strokeStyle = object.borderColor || "#FFFFFF";
+      roundedRect(
+        ctx,
+        border / 2,
+        border / 2,
+        object.width - border,
+        object.height - border,
+        Math.max(0, radius - border / 2)
+      );
+      ctx.stroke();
+    }
+  });
+};
+
+/* ---------- Barcodes and QR codes ---------- */
+
+const ENCODERS = { qrcode, code128, code39, datamatrix, pdf417, ean13, upca };
+
+/** Formats offered in the editor. `linear` ones are bars with text below. */
+export const BARCODE_FORMATS = [
+  {
+    value: "qrcode",
+    label: "QR code",
+    linear: false,
+    note: "Any text or link, up to a few thousand characters. Every phone camera reads it.",
+  },
+  {
+    value: "code128",
+    label: "Code 128",
+    linear: true,
+    note: "Letters, digits and symbols. The usual choice for ID numbers, library and attendance scanners.",
+  },
+  {
+    value: "code39",
+    label: "Code 39",
+    linear: true,
+    note: "Capital letters, digits and - . $ / + % space. Read by older scanners.",
+  },
+  {
+    value: "datamatrix",
+    label: "Data Matrix",
+    linear: false,
+    note: "A compact square code; fits more data in a small space than QR.",
+  },
+  {
+    value: "pdf417",
+    label: "PDF417",
+    linear: false,
+    note: "A wide stacked code that holds a lot of data, like on driving licences.",
+  },
+  {
+    value: "ean13",
+    label: "EAN-13",
+    linear: true,
+    note: "Exactly 12 or 13 digits. Retail product numbers.",
+  },
+  {
+    value: "upca",
+    label: "UPC-A",
+    linear: true,
+    note: "Exactly 11 or 12 digits. US retail product numbers.",
+  },
+];
+
+const formatInfo = (format) =>
+  BARCODE_FORMATS.find((item) => item.value === format) || BARCODE_FORMATS[0];
+
+const encodings = new Map();
+
+const recorder = () => {
+  const bars = [];
+  const shapes = [];
+  let current = [];
+
+  return {
+    setopts() {},
+    scale() {
+      return null;
+    },
+    measure(text, font, width, height) {
+      return { width: text.length * width, ascent: height, descent: 0 };
+    },
+    init() {},
+    // Same pixel rules as bwip-js's own canvas drawing.
+    line(x0, y0, x1, y1, lw) {
+      const width = Math.round(lw) || 1;
+      const half = (width / 2) | 0;
+      const left = Math.min(x0 | 0, x1 | 0);
+      const right = Math.max(x0 | 0, x1 | 0);
+      const top = Math.min(y0 | 0, y1 | 0);
+      const bottom = Math.max(y0 | 0, y1 | 0);
+
+      if (left === right) {
+        bars.push([left - width + half, top, width, bottom - top + 1]);
+      } else {
+        bars.push([left, top - half, right - left + 1, width]);
+      }
+    },
+    polygon(points) {
+      current.push(points);
+    },
+    hexagon(points) {
+      current.push(points);
+    },
+    ellipse() {},
+    fill() {
+      if (current.length) {
+        shapes.push(current);
+      }
+      current = [];
+    },
+    text() {},
+    end() {
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+
+      const grow = (x, y) => {
+        minX = Math.min(minX, x);
+        minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x);
+        maxY = Math.max(maxY, y);
+      };
+
+      bars.forEach(([x, y, w, h]) => {
+        grow(x, y);
+        grow(x + w, y + h);
+      });
+      shapes.forEach((polygons) =>
+        polygons.forEach((points) => points.forEach(([x, y]) => grow(x, y)))
+      );
+
+      return { bars, shapes, minX, minY, width: maxX - minX, height: maxY - minY };
+    },
+  };
+};
+
+/** Encodes a value; returns the shapes, or { error } if it can't be encoded. */
+export const encodeBarcode = (format, text, errorLevel = "M") => {
+  const key = `${format}|${errorLevel}|${text}`;
+
+  if (encodings.has(key)) {
+    return encodings.get(key);
+  }
+
+  let result;
+
+  try {
+    const encoder = ENCODERS[format] || qrcode;
+    const options = { bcid: format, text, scale: 4, height: 10 };
+
+    if (format === "qrcode") {
+      options.eclevel = errorLevel;
+    }
+
+    result = encoder(options, recorder());
+
+    if (!(result.width > 0 && result.height > 0)) {
+      result = { error: "Nothing to encode" };
+    }
+  } catch (error) {
+    const message = String(error?.message || error).replace(/^bwipp\.\w+#\d+:\s*/, "");
+    result = { error: message || "This value can't be encoded" };
+  }
+
+  // Keep memory bounded when generating thousands of cards.
+  if (encodings.size > 400) {
+    encodings.clear();
+  }
+
+  encodings.set(key, result);
+  return result;
+};
+
+/** Text a barcode encodes for one record (same rules as a text box). */
+export const barcodeValue = (object, record) => resolveText(object, record).trim();
+
+/**
+ * Draws a barcode box. Returns an error message if the value can't be
+ * encoded in the chosen format (nothing is drawn then), otherwise null.
+ */
+export const drawBarcode = (ctx, object, value) => {
+  if (!value) {
+    return null;
+  }
+
+  const info = formatInfo(object.format);
+  const code = encodeBarcode(info.value, value, object.errorLevel || "M");
+
+  if (code.error) {
+    return code.error;
+  }
+
+  withObjectTransform(ctx, object, () => {
+    const { width, height } = object;
+
+    if (object.backgroundColor) {
+      ctx.fillStyle = object.backgroundColor;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    // White space around the code helps scanners (the "quiet zone").
+    const pad = object.backgroundColor ? Math.min(width, height) * 0.06 : 0;
+    const showText = info.linear && object.showText !== false;
+    const fontSize = Math.max(MIN_FONT_SIZE, object.fontSize || 24);
+    const textHeight = showText ? fontSize * 1.25 : 0;
+
+    let areaX = pad;
+    let areaY = pad;
+    const areaWidth = Math.max(1, width - pad * 2);
+    const areaHeight = Math.max(1, height - pad * 2 - textHeight);
+    let scaleX;
+    let scaleY;
+
+    if (info.linear) {
+      scaleX = areaWidth / code.width;
+      scaleY = areaHeight / code.height;
+    } else {
+      // 2D codes keep their shape, centred in the box.
+      const scale = Math.min(areaWidth / code.width, areaHeight / code.height);
+      scaleX = scale;
+      scaleY = scale;
+      areaX += (areaWidth - code.width * scale) / 2;
+      areaY += (areaHeight - code.height * scale) / 2;
+    }
+
+    ctx.fillStyle = object.color || "#000000";
+
+    code.bars.forEach(([x, y, w, h]) => {
+      ctx.fillRect(
+        areaX + (x - code.minX) * scaleX,
+        areaY + (y - code.minY) * scaleY,
+        w * scaleX,
+        h * scaleY
+      );
+    });
+
+    code.shapes.forEach((polygons) => {
+      ctx.beginPath();
+      polygons.forEach((points) => {
+        points.forEach(([x, y], index) => {
+          const px = areaX + (x - code.minX) * scaleX;
+          const py = areaY + (y - code.minY) * scaleY;
+
+          if (index === 0) {
+            ctx.moveTo(px, py);
+          } else {
+            ctx.lineTo(px, py);
+          }
+        });
+        ctx.closePath();
+      });
+      ctx.fill();
+    });
+
+    if (showText) {
+      ctx.font = fontString(object, fontSize);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText(value, width / 2, height - pad - fontSize * 0.25, width - pad * 2);
+    }
+  });
+
+  return null;
+};
+
+/* ---------- Whole card ---------- */
+
+/** Objects on one side of the card ("front" is the default). */
+export const objectsOnSide = (objects, side = "front") =>
+  objects.filter((object) => (object.side || "front") === side);
+
+/**
+ * Draws one full card side.
  * getPhoto(object) returns the decoded image for an image box, or null.
+ * Returns how many barcodes couldn't be encoded.
  */
 export const drawCard = (ctx, { width, height, background, objects, record, getPhoto }) => {
+  let badCodes = 0;
+
   ctx.save();
   ctx.fillStyle = "#FFFFFF";
   ctx.fillRect(0, 0, width, height);
@@ -282,8 +713,13 @@ export const drawCard = (ctx, { width, height, background, objects, record, getP
       drawImage(ctx, object, getPhoto(object));
     } else if (object.type === "text") {
       drawText(ctx, object, resolveText(object, record));
+    } else if (object.type === "barcode") {
+      if (drawBarcode(ctx, object, barcodeValue(object, record))) {
+        badCodes += 1;
+      }
     }
   }
 
   ctx.restore();
+  return badCodes;
 };

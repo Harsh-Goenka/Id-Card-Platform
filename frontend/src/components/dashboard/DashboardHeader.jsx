@@ -37,7 +37,7 @@ export default function DashboardHeader() {
             duration:.5,
           }}
 
-          className="flex items-center justify-between rounded-[28px] px-8 py-6"
+          className="flex items-center justify-between gap-3 rounded-[28px] px-4 py-4 sm:px-8 sm:py-6"
 
           style={{
 
@@ -57,11 +57,11 @@ export default function DashboardHeader() {
 
           {/* LEFT */}
 
-          <div className="flex items-center gap-5">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-5">
 
             <div
 
-              className="flex h-14 w-14 items-center justify-center rounded-2xl text-lg font-bold"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-bold sm:h-14 sm:w-14 sm:text-lg"
 
               style={{
 
@@ -95,7 +95,7 @@ export default function DashboardHeader() {
 
               <h1
 
-                className="text-2xl font-bold"
+                className="truncate text-lg font-bold sm:text-2xl"
 
                 style={{
                   color:"var(--heading)",
@@ -103,7 +103,7 @@ export default function DashboardHeader() {
 
               >
 
-                {user?.name} <span className="text-lg">👋</span>
+                {user?.name} <span className="hidden text-lg sm:inline">👋</span>
 
               </h1>
 
@@ -116,8 +116,9 @@ export default function DashboardHeader() {
           <button
 
             onClick={signOut}
+            aria-label="Logout"
 
-            className="flex items-center gap-3 rounded-full px-6 py-3 transition-all duration-300 hover:-translate-y-0.5"
+            className="flex shrink-0 items-center gap-2 rounded-full px-3 py-2.5 transition-all sm:gap-3 sm:px-6 sm:py-3 duration-300 hover:-translate-y-0.5"
 
             style={{
 
@@ -133,7 +134,7 @@ export default function DashboardHeader() {
 
             <LogOut size={18}/>
 
-            Logout
+            <span className="hidden sm:inline">Logout</span>
 
           </button>
 

@@ -13,7 +13,7 @@ export default function BottomStatusBar() {
 
   return (
     <footer
-      className="flex h-11 shrink-0 items-center justify-between gap-4 border-t px-4 text-xs sm:px-6"
+      className="sticky bottom-0 z-20 flex h-11 shrink-0 items-center justify-between gap-4 border-t px-4 text-xs sm:px-6"
       style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--muted)" }}
     >
       <span>

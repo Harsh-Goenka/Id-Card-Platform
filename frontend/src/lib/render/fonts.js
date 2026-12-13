@@ -80,4 +80,4 @@ export const loadFonts = async (families, fontSet) => {
 };
 
 export const fontsInLayout = (objects) =>
-  objects.filter((object) => object.type === "text").map((object) => object.fontFamily || "Arial");
+  objects.filter((object) => object.type === "text" || object.type === "barcode").map((object) => object.fontFamily || "Arial");

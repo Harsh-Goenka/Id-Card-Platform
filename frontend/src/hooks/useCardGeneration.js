@@ -9,28 +9,44 @@ import {
   chooseDestination,
   generateCards,
 } from "../lib/generator/generateCards";
+import { objectsOnSide } from "../lib/render/cardRenderer";
 
-const IDLE = { phase: "idle", done: 0, total: 0, missingPhotos: 0 };
+const IDLE = { phase: "idle", done: 0, total: 0, missingPhotos: 0, badCodes: 0 };
+
+/** Card size in millimetres, whatever unit the project uses. */
+export const cardSizeMm = (card) => ({
+  widthMm: card.unit === "inch" ? card.width * 25.4 : card.width,
+  heightMm: card.unit === "inch" ? card.height * 25.4 : card.height,
+});
 
 const fileNameFor = (name) =>
   `${(name || "id-cards").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "id"}-cards.zip`;
 
 /** Runs card generation in the browser and tracks its progress. */
 export default function useCardGeneration() {
-  const { project, objects } = useEditor();
+  const { project, objects, twoSided, savePrintSettings } = useEditor();
   const { meta, cardPixels } = useProjectAssets();
   const [state, setState] = useState(IDLE);
   const controllerRef = useRef(null);
   const frameRef = useRef(0);
 
-  const start = useCallback(async () => {
+  /** Checks there is something to generate; shows why not. */
+  const canGenerate = useCallback(() => {
     if (!meta?.excel?.rows?.length) {
       toast.error("Add a spreadsheet first: it holds one row per card.");
-      return;
+      return false;
     }
 
     if (objects.length === 0) {
-      toast.error("Add at least one text or photo box to the card.");
+      toast.error("Add at least one box to the card.");
+      return false;
+    }
+
+    return true;
+  }, [meta, objects]);
+
+  const start = useCallback(async (print) => {
+    if (!canGenerate()) {
       return;
     }
 
@@ -38,17 +54,26 @@ export default function useCardGeneration() {
     const destination = await chooseDestination(fileNameFor(project.name));
 
     if (!destination) {
-      return;
+      return false;
     }
+
+    savePrintSettings(print);
 
     const controller = new AbortController();
     controllerRef.current = controller;
 
     const { rows } = (await getMeta(project._id)).excel;
-    const template = await getTemplate(project._id, "front");
+    const sideNames = twoSided ? ["front", "back"] : ["front"];
+    const sides = await Promise.all(
+      sideNames.map(async (name) => ({
+        name,
+        objects: objectsOnSide(objects, name),
+        template: await getTemplate(project._id, name),
+      }))
+    );
     const startedAt = performance.now();
 
-    setState({ phase: "rendering", done: 0, total: rows.length, missingPhotos: 0, startedAt });
+    setState({ ...IDLE, phase: "rendering", total: rows.length, startedAt, sides: sides.length });
 
     try {
       const result = await generateCards({
@@ -56,12 +81,12 @@ export default function useCardGeneration() {
         card: {
           width: cardPixels.width,
           height: cardPixels.height,
-          widthMm: project.card.unit === "inch" ? project.card.width * 25.4 : project.card.width,
-          heightMm: project.card.unit === "inch" ? project.card.height * 25.4 : project.card.height,
+          dpi: project.card.dpi,
+          ...cardSizeMm(project.card),
         },
-        objects,
+        sides,
         rows,
-        template,
+        print,
         destination,
         signal: controller.signal,
         onProgress: (progress) => {
@@ -84,6 +109,8 @@ export default function useCardGeneration() {
         done: result.total,
         total: result.total,
         missingPhotos: result.missingPhotos,
+        badCodes: result.badCodes,
+        sides: sides.length,
         seconds: (performance.now() - startedAt) / 1000,
         savedTo: destination.kind === "file" ? destination.handle.name : null,
       });
@@ -108,10 +135,18 @@ export default function useCardGeneration() {
     } finally {
       controllerRef.current = null;
     }
-  }, [meta, objects, project, cardPixels]);
+    return true;
+  }, [canGenerate, objects, project, cardPixels, twoSided, savePrintSettings]);
 
   const cancel = useCallback(() => controllerRef.current?.abort(), []);
   const close = useCallback(() => setState(IDLE), []);
 
-  return { state, start, cancel, close, active: ["rendering", "finishing"].includes(state.phase) };
+  return {
+    state,
+    start,
+    canGenerate,
+    cancel,
+    close,
+    active: ["rendering", "finishing"].includes(state.phase),
+  };
 }

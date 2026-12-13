@@ -1,72 +1,34 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { Stage, Layer, Rect, Image } from "react-konva";
+
 import ObjectLayer from "./ObjectLayer";
 import SelectionTransformer from "./SelectionTransformer";
 import { useEditor } from "../../context/EditorContext";
 import { useProjectAssets } from "../../context/ProjectAssetsContext";
 
-export default function StageCanvas({ canvas }) {
+/** One side of the card, with its background and boxes. */
+export default function StageCanvas({ canvas, side = "front" }) {
   const stageRef = useRef(null);
- 
-  const {
-    clearSelection,
-    copySelectedObject,
-    pasteClipboard,
-    duplicateSelectedObject,
-  } = useEditor();
+  const { clearSelection, setActiveSide } = useEditor();
+  const { backgrounds } = useProjectAssets();
+  const background = backgrounds?.[side] || null;
 
-  const { background } = useProjectAssets();
+  const onEmptyPress = (event) => {
+    const target = event.target;
 
-  useEffect(() => {
-    const handleKeyDown = (event) => {
-      const target = event.target;
-      if (
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        target.isContentEditable
-      ) {
-        return;
-      }
-      if (event.ctrlKey || event.metaKey) {
-        const key = event.key.toLowerCase();
-        switch (key) {
-          case "c":
-            event.preventDefault();
-            copySelectedObject();
-            break;
-          case "v":
-            event.preventDefault();
-            pasteClipboard();
-            break;
-          case "d":
-            event.preventDefault();
-            duplicateSelectedObject();
-            break;
-        }
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [
-    copySelectedObject,
-    pasteClipboard,
-    duplicateSelectedObject,
-  ]);
+    if (target === target.getStage() || target.name() === "canvas-background") {
+      clearSelection();
+      setActiveSide(side);
+    }
+  };
 
   return (
     <Stage
       ref={stageRef}
       width={canvas.displayWidth}
       height={canvas.displayHeight}
-      onMouseDown={(event) => {
-        const target = event.target;
-        if (
-          target === target.getStage() ||
-          target.name() === "canvas-background"
-        ) {
-          clearSelection();
-        }
-      }}
+      onMouseDown={onEmptyPress}
+      onTouchStart={onEmptyPress}
     >
       <Layer scaleX={canvas.scale} scaleY={canvas.scale}>
         <Rect
@@ -76,8 +38,6 @@ export default function StageCanvas({ canvas }) {
           width={canvas.documentWidth}
           height={canvas.documentHeight}
           fill="white"
-          stroke="#D8D1C7"
-          strokeWidth={1}
         />
         {background && (
           <Image
@@ -89,7 +49,7 @@ export default function StageCanvas({ canvas }) {
             height={canvas.documentHeight}
           />
         )}
-        <ObjectLayer />
+        <ObjectLayer side={side} />
         <SelectionTransformer stageRef={stageRef} />
       </Layer>
     </Stage>

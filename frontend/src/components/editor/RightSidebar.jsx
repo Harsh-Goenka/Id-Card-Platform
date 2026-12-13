@@ -1,199 +1,254 @@
 import { useState } from "react";
-import {
-  AlignCenter,
-  AlignLeft,
-  AlignRight,
-  Bold,
-  Copy,
-  Italic,
-  Trash2,
-  Underline,
-} from "lucide-react";
+import { toast } from "sonner";
+import { Copy, Trash2 } from "lucide-react";
 
 import { useEditor } from "../../context/EditorContext";
 import { useProjectAssets } from "../../context/ProjectAssetsContext";
-import { cellText, resolveText } from "../../lib/render/cardRenderer";
-import { BUNDLED_FONTS, SYSTEM_FONTS } from "../../lib/render/fonts";
-
-/* ---------- Unit conversion (stored values are card pixels) ---------- */
-
-const unitLabel = (unit) => (unit === "inch" ? "in" : "mm");
-
-const toUnit = (px, card) =>
-  card.unit === "inch" ? px / card.dpi : (px * 25.4) / card.dpi;
-
-const fromUnit = (value, card) =>
-  card.unit === "inch" ? value * card.dpi : (value * card.dpi) / 25.4;
-
-const toPt = (px, card) => (px * 72) / card.dpi;
-const fromPt = (pt, card) => (pt * card.dpi) / 72;
-
-const round = (value, digits) => {
-  const factor = 10 ** digits;
-  return Math.round(value * factor) / factor;
-};
-
-/* ---------- Building blocks ---------- */
-
-const inputStyle = {
-  border: "1px solid var(--border)",
-  background: "white",
-  color: "var(--heading)",
-};
-
-function Section({ title, children, hint }) {
-  return (
-    <section
-      className="rounded-2xl p-4"
-      style={{ background: "rgba(198,185,167,.08)", border: "1px solid var(--border)" }}
-    >
-      <h3
-        className="mb-3 text-xs font-semibold uppercase tracking-wide"
-        style={{ color: "var(--muted)" }}
-      >
-        {title}
-      </h3>
-      {children}
-      {hint && (
-        <p className="mt-3 text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
-          {hint}
-        </p>
-      )}
-    </section>
-  );
-}
-
-/**
- * Number input with a unit suffix. Keeps what the user is typing (such as
- * "12.") and applies it as soon as it is a valid number.
- */
-function NumberField({ label, value, unit, step = 0.1, min, max, digits = 1, onChange }) {
-  const display = String(round(value, digits));
-  const [draft, setDraft] = useState(null);
-
-  const commit = (text) => {
-    const number = Number(text.replace(",", "."));
-
-    if (text.trim() === "" || Number.isNaN(number)) {
-      return;
-    }
-
-    const clamped = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, number));
-    onChange(clamped);
-  };
-
-  return (
-    <label className="block">
-      <span className="mb-1 block text-xs font-medium" style={{ color: "var(--heading)" }}>
-        {label}
-      </span>
-      <span
-        className="flex items-center rounded-xl focus-within:ring-2"
-        style={{ ...inputStyle, "--tw-ring-color": "var(--primary)" }}
-      >
-        <input
-          type="number"
-          inputMode="decimal"
-          step={step}
-          min={min}
-          max={max}
-          value={draft ?? display}
-          onChange={(event) => {
-            setDraft(event.target.value);
-            commit(event.target.value);
-          }}
-          onBlur={() => setDraft(null)}
-          className="w-full min-w-0 rounded-xl bg-transparent px-3 py-2.5 text-sm focus:outline-none"
-        />
-        <span className="pr-3 text-xs font-medium" style={{ color: "var(--muted)" }}>
-          {unit}
-        </span>
-      </span>
-    </label>
-  );
-}
-
-function SelectField({ label, value, onChange, children }) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-xs font-medium" style={{ color: "var(--heading)" }}>
-        {label}
-      </span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2"
-        style={{ ...inputStyle, "--tw-ring-color": "var(--primary)" }}
-      >
-        {children}
-      </select>
-    </label>
-  );
-}
-
-function Segmented({ label, options, value, onChange }) {
-  return (
-    <div>
-      {label && (
-        <span className="mb-1 block text-xs font-medium" style={{ color: "var(--heading)" }}>
-          {label}
-        </span>
-      )}
-      <div
-        role="radiogroup"
-        aria-label={label}
-        className="grid gap-1 rounded-xl p-1"
-        style={{
-          background: "rgba(198,185,167,.14)",
-          gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
-        }}
-      >
-        {options.map((option) => {
-          const active = value === option.value;
-          const Icon = option.icon;
-
-          return (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              aria-label={option.label}
-              title={option.title || option.label}
-              onClick={() => onChange(option.value)}
-              className="flex items-center justify-center rounded-lg py-2 text-xs font-medium transition-colors"
-              style={
-                active
-                  ? { background: "var(--primary)", color: "white", boxShadow: "var(--shadow-sm)" }
-                  : { color: "var(--heading)" }
-              }
-            >
-              {Icon ? <Icon size={16} /> : option.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-const TEXT_MODES = [
-  { value: "normal", label: "Single line", title: "One line; text past the edge is cut off" },
-  { value: "fit", label: "Shrink to fit", title: "Font gets smaller so long values fit the box width" },
-  { value: "wrap", label: "Wrap", title: "Long text continues on the next line" },
-];
-
-const TEXT_MODE_HINT = {
-  normal: "Text stays on one line at the chosen size. Anything wider than the box is cut off.",
-  fit: "Long values are shrunk until they fit the box width, never below 6 px. Best for names.",
-  wrap: "Long text continues on new lines. Make the box tall enough for the longest value.",
-};
+import { barcodeValue, cellText, resolveText } from "../../lib/render/cardRenderer";
+import {
+  NumberField,
+  Section,
+  Segmented,
+  SelectField,
+  fromUnit,
+  inputStyle,
+  toUnit,
+  unitLabel,
+} from "./panelFields";
+import {
+  BarcodeLookSection,
+  BarcodeTypeSection,
+  PhotoFrameSection,
+  QR_TEMPLATES,
+  TextEffectsSection,
+  TextStyleSection,
+  formatFor,
+} from "./boxSections";
 
 const FIT_HINT = {
   cover: "Fills the whole box; edges of the photo may be trimmed.",
   contain: "Shows the whole photo; may leave empty space at the sides.",
   stretch: "Fills the box exactly; the photo may look squashed.",
 };
+
+const TITLES = { text: "Text box", image: "Photo box" };
+
+const panelClass = "editor-panel w-full shrink-0 overflow-y-auto lg:w-80";
+const panelStyle = { background: "var(--surface)", borderLeft: "1px solid var(--border)" };
+
+/* ---------- Nothing selected: card settings ---------- */
+
+function CardPanel() {
+  const { project, objects, twoSided, setSides } = useEditor();
+  const [changing, setChanging] = useState(false);
+  const card = project.card;
+  const unit = unitLabel(card.unit);
+  const backCount = objects.filter((item) => item.side === "back").length;
+
+  const changeSides = async (value) => {
+    if (changing || value === (twoSided ? "double" : "single")) {
+      return;
+    }
+
+    if (value === "single" && backCount > 0) {
+      toast.message(
+        `The back's ${backCount} ${backCount === 1 ? "box is" : "boxes are"} kept, but not printed while the card is front only.`
+      );
+    }
+
+    setChanging(true);
+
+    try {
+      await setSides(value);
+    } catch {
+      toast.error("That change couldn't be saved. Check your connection and try again.");
+    } finally {
+      setChanging(false);
+    }
+  };
+
+  return (
+    <aside className={panelClass} style={panelStyle}>
+      <div className="space-y-4 p-6">
+        <div>
+          <h2 className="text-lg font-semibold" style={{ color: "var(--heading)" }}>
+            Properties
+          </h2>
+          <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
+            Select a box on the card to edit it.
+          </p>
+        </div>
+        <Section title="Card">
+          <dl className="space-y-2 text-sm" style={{ color: "var(--heading)" }}>
+            <div className="flex justify-between">
+              <dt style={{ color: "var(--muted)" }}>Size</dt>
+              <dd>
+                {card.width} × {card.height} {unit}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt style={{ color: "var(--muted)" }}>Print resolution</dt>
+              <dd>{card.dpi} DPI</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt style={{ color: "var(--muted)" }}>Boxes</dt>
+              <dd>{objects.length}</dd>
+            </div>
+          </dl>
+          <div className="mt-4">
+            <Segmented
+              label="Printed sides"
+              value={twoSided ? "double" : "single"}
+              onChange={changeSides}
+              options={[
+                { value: "single", label: "Front only" },
+                { value: "double", label: "Front and back" },
+              ]}
+            />
+            <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
+              {twoSided
+                ? "Both sides use the same spreadsheet row. Click Front or Back above the card to choose where new boxes go."
+                : "Turn on the back for cards with details on both sides."}
+            </p>
+          </div>
+        </Section>
+        <Section title="Tips">
+          <ul className="space-y-2 text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
+            <li>Drag a box to move it; drag its handles to resize or rotate.</li>
+            <li>Arrow keys nudge the selected box. Hold Shift to move further.</li>
+            <li>
+              Ctrl+C and Ctrl+V copy a box, also from front to back. Ctrl+D duplicates; Delete
+              removes it.
+            </li>
+          </ul>
+        </Section>
+      </div>
+    </aside>
+  );
+}
+
+/* ---------- Content: what fills the box ---------- */
+
+function ContentSection({ object, headers, set }) {
+  const { previewRecord, photoMatch } = useProjectAssets();
+  const isPhoto = object.type === "image";
+  const isCode = object.type === "barcode";
+  const square = isCode && !formatFor(object).linear;
+
+  const previewValue =
+    object.type === "text"
+      ? resolveText(object, previewRecord)
+      : isCode
+        ? barcodeValue(object, previewRecord)
+        : cellText(previewRecord, object.binding);
+
+  return (
+    <Section
+      title={isPhoto ? "Photo" : "Content"}
+      hint={
+        isPhoto
+          ? "Each card uses the photo whose file name matches this column, e.g. NIT23007.jpg for NIT23007."
+          : headers.length === 0
+            ? "Add a spreadsheet (left panel) to fill this box from a column."
+            : null
+      }
+    >
+      <div className="space-y-3">
+        <SelectField
+          label={isPhoto ? "Match photos by column" : isCode ? "Encode column" : "Fill from column"}
+          value={object.binding || ""}
+          onChange={(value) => set({ binding: value })}
+        >
+          <option value="">{isPhoto ? "Not linked" : "None (use fixed text)"}</option>
+          {headers.map((header) => (
+            <option key={header} value={header}>
+              {header}
+            </option>
+          ))}
+          {object.binding && !headers.includes(object.binding) && (
+            <option value={object.binding}>{object.binding} (not in spreadsheet)</option>
+          )}
+        </SelectField>
+
+        {!isPhoto && !object.binding && (
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium" style={{ color: "var(--heading)" }}>
+              {isCode ? "Text to encode" : "Fixed text"}
+            </span>
+            <textarea
+              rows={isCode ? 3 : 2}
+              value={object.staticText || ""}
+              onChange={(event) => set({ staticText: event.target.value })}
+              placeholder={
+                isCode ? "e.g. https://school.edu/id/{Student ID}" : "e.g. Valid till {Valid Till}"
+              }
+              className="w-full resize-y rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2"
+              style={{ ...inputStyle, "--tw-ring-color": "var(--primary)" }}
+            />
+            <span className="mt-1 block text-xs" style={{ color: "var(--muted)" }}>
+              Type {"{Column name}"} to insert a value from each row.
+            </span>
+          </label>
+        )}
+
+        {square && headers.length > 0 && (
+          <SelectField
+            label="Ready-made content"
+            value=""
+            onChange={(value) => {
+              const template = QR_TEMPLATES[Number(value)];
+
+              if (template) {
+                set({ binding: "", staticText: template.text(headers[0], headers) });
+              }
+            }}
+          >
+            <option value="">Choose to fill in the text above…</option>
+            {QR_TEMPLATES.map((template, index) => (
+              <option key={template.label} value={index}>
+                {template.label}
+              </option>
+            ))}
+          </SelectField>
+        )}
+
+        {isPhoto && (
+          <>
+            <SelectField
+              label="Photo fit"
+              value={object.fitMode || "cover"}
+              onChange={(value) => set({ fitMode: value })}
+            >
+              <option value="cover">Fill box (crop edges)</option>
+              <option value="contain">Show whole photo</option>
+              <option value="stretch">Stretch to box</option>
+            </SelectField>
+            <p className="text-xs" style={{ color: "var(--muted)" }}>
+              {FIT_HINT[object.fitMode || "cover"]}
+            </p>
+          </>
+        )}
+
+        {previewRecord && (object.binding || object.staticText) && (
+          <div
+            className="break-words rounded-xl px-3 py-2 text-xs"
+            style={{ background: "rgba(89,99,87,.08)", color: "var(--heading)" }}
+          >
+            <span style={{ color: "var(--muted)" }}>{isCode ? "Scans as: " : "Preview row: "}</span>
+            <span className="whitespace-pre-wrap font-semibold">{previewValue || "(empty)"}</span>
+          </div>
+        )}
+
+        {isPhoto && photoMatch && photoMatch.matched < photoMatch.total && (
+          <p className="rounded-xl px-3 py-2 text-xs" style={{ background: "#FBF1E4", color: "#7A4B12" }}>
+            {photoMatch.total - photoMatch.matched} of {photoMatch.total} rows have no matching photo
+            (e.g. {photoMatch.examples.join(", ")}). Those cards are generated without a photo.
+          </p>
+        )}
+      </div>
+    </Section>
+  );
+}
 
 /* ---------- Panel ---------- */
 
@@ -205,78 +260,38 @@ export default function RightSidebar() {
     updateObject,
     deleteSelectedObject,
     duplicateSelectedObject,
+    twoSided,
   } = useEditor();
-  const { meta, previewRecord, photoMatch } = useProjectAssets();
+  const { meta } = useProjectAssets();
 
   const object = objects.find((item) => item.id === selectedObjectId);
+
+  if (!object) {
+    return <CardPanel />;
+  }
+
   const card = project.card;
   const unit = unitLabel(card.unit);
   const headers = meta?.excel?.headers?.length ? meta.excel.headers : project.excel?.headers || [];
-
-  if (!object) {
-    return (
-      <aside
-        className="editor-panel w-full shrink-0 overflow-y-auto lg:w-80"
-        style={{ background: "var(--surface)", borderLeft: "1px solid var(--border)" }}
-      >
-        <div className="space-y-4 p-6">
-          <div>
-            <h2 className="text-lg font-semibold" style={{ color: "var(--heading)" }}>
-              Properties
-            </h2>
-            <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-              Select a box on the card to edit it.
-            </p>
-          </div>
-          <Section title="Card">
-            <dl className="space-y-2 text-sm" style={{ color: "var(--heading)" }}>
-              <div className="flex justify-between">
-                <dt style={{ color: "var(--muted)" }}>Size</dt>
-                <dd>
-                  {card.width} × {card.height} {unit}
-                </dd>
-              </div>
-              <div className="flex justify-between">
-                <dt style={{ color: "var(--muted)" }}>Print resolution</dt>
-                <dd>{card.dpi} DPI</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt style={{ color: "var(--muted)" }}>Boxes</dt>
-                <dd>{objects.length}</dd>
-              </div>
-            </dl>
-          </Section>
-          <Section title="Tips">
-            <ul className="space-y-2 text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
-              <li>Drag a box to move it; drag its handles to resize or rotate.</li>
-              <li>Arrow keys nudge the selected box. Hold Shift to move further.</li>
-              <li>Ctrl+D duplicates; Delete removes it.</li>
-            </ul>
-          </Section>
-        </div>
-      </aside>
-    );
-  }
-
   const set = (updates) => updateObject(object.id, updates);
   const setLength = (field) => (value) => set({ [field]: Math.round(fromUnit(value, card)) });
-  const isText = object.type === "text";
-  const previewValue = isText
-    ? resolveText(object, previewRecord)
-    : cellText(previewRecord, object.binding);
+  const props = { object, card, unit, set };
+  const title = object.type === "barcode" ? formatFor(object).label : TITLES[object.type];
 
   return (
-    <aside
-      className="editor-panel w-full shrink-0 overflow-y-auto lg:w-80"
-      style={{ background: "var(--surface)", borderLeft: "1px solid var(--border)" }}
-    >
+    <aside className={panelClass} style={panelStyle}>
       <div
         className="sticky top-0 z-10 flex items-center justify-between px-6 py-4"
         style={{ background: "var(--surface)", borderBottom: "1px solid var(--border)" }}
       >
         <div>
           <h2 className="text-lg font-semibold" style={{ color: "var(--heading)" }}>
-            {isText ? "Text box" : "Photo box"}
+            {title}
+            {twoSided && (
+              <span className="ml-2 text-xs font-medium" style={{ color: "var(--muted)" }}>
+                {object.side === "back" ? "Back" : "Front"}
+              </span>
+            )}
           </h2>
           <p className="text-xs" style={{ color: "var(--muted)" }}>
             Sizes in {unit === "mm" ? "millimetres" : "inches"}, as printed.
@@ -288,7 +303,7 @@ export default function RightSidebar() {
             onClick={duplicateSelectedObject}
             aria-label="Duplicate box"
             title="Duplicate (Ctrl+D)"
-            className="flex h-9 w-9 items-center justify-center rounded-xl transition-colors hover:bg-black/5"
+            className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-black/5"
             style={{ color: "var(--heading)" }}
           >
             <Copy size={16} />
@@ -298,7 +313,7 @@ export default function RightSidebar() {
             onClick={deleteSelectedObject}
             aria-label="Delete box"
             title="Delete (Delete key)"
-            className="flex h-9 w-9 items-center justify-center rounded-xl transition-colors hover:bg-red-50"
+            className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-red-50"
             style={{ color: "#A23B2C" }}
           >
             <Trash2 size={16} />
@@ -307,202 +322,13 @@ export default function RightSidebar() {
       </div>
 
       <div className="space-y-4 p-6" key={object.id}>
-        {/* Content */}
-        <Section
-          title={isText ? "Content" : "Photo"}
-          hint={
-            isText
-              ? headers.length === 0
-                ? "Add a spreadsheet (left panel) to fill this box from a column."
-                : null
-              : "Each card uses the photo whose file name matches this column, e.g. NIT23007.jpg for NIT23007."
-          }
-        >
-          <div className="space-y-3">
-            <SelectField
-              label={isText ? "Fill from column" : "Match photos by column"}
-              value={object.binding || ""}
-              onChange={(value) => set({ binding: value })}
-            >
-              <option value="">{isText ? "None (use fixed text)" : "Not linked"}</option>
-              {headers.map((header) => (
-                <option key={header} value={header}>
-                  {header}
-                </option>
-              ))}
-              {object.binding && !headers.includes(object.binding) && (
-                <option value={object.binding}>{object.binding} (not in spreadsheet)</option>
-              )}
-            </SelectField>
+        {object.type === "barcode" && <BarcodeTypeSection {...props} />}
+        <ContentSection object={object} headers={headers} set={set} />
+        {object.type === "image" && <PhotoFrameSection {...props} />}
+        {object.type === "text" && <TextStyleSection {...props} />}
+        {object.type === "text" && <TextEffectsSection {...props} />}
+        {object.type === "barcode" && <BarcodeLookSection {...props} />}
 
-            {isText && !object.binding && (
-              <label className="block">
-                <span className="mb-1 block text-xs font-medium" style={{ color: "var(--heading)" }}>
-                  Fixed text
-                </span>
-                <textarea
-                  rows={2}
-                  value={object.staticText || ""}
-                  onChange={(event) => set({ staticText: event.target.value })}
-                  placeholder="e.g. Valid till {Valid Till}"
-                  className="w-full resize-y rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2"
-                  style={{ ...inputStyle, "--tw-ring-color": "var(--primary)" }}
-                />
-                <span className="mt-1 block text-xs" style={{ color: "var(--muted)" }}>
-                  Same on every card. Type {"{Column name}"} to insert a value.
-                </span>
-              </label>
-            )}
-
-            {!isText && (
-              <SelectField
-                label="Photo fit"
-                value={object.fitMode || "cover"}
-                onChange={(value) => set({ fitMode: value })}
-              >
-                <option value="cover">Fill box (crop edges)</option>
-                <option value="contain">Show whole photo</option>
-                <option value="stretch">Stretch to box</option>
-              </SelectField>
-            )}
-
-            {!isText && (
-              <p className="text-xs" style={{ color: "var(--muted)" }}>
-                {FIT_HINT[object.fitMode || "cover"]}
-              </p>
-            )}
-
-            {previewRecord && (object.binding || object.staticText) && (
-              <div
-                className="rounded-xl px-3 py-2 text-xs"
-                style={{ background: "rgba(89,99,87,.08)", color: "var(--heading)" }}
-              >
-                <span style={{ color: "var(--muted)" }}>Preview row: </span>
-                <span className="font-semibold">{previewValue || "(empty)"}</span>
-              </div>
-            )}
-
-            {!isText && photoMatch && photoMatch.matched < photoMatch.total && (
-              <p className="rounded-xl px-3 py-2 text-xs" style={{ background: "#FBF1E4", color: "#7A4B12" }}>
-                {photoMatch.total - photoMatch.matched} of {photoMatch.total} rows have no matching
-                photo (e.g. {photoMatch.examples.join(", ")}). Those cards are generated without a photo.
-              </p>
-            )}
-          </div>
-        </Section>
-
-        {/* Typography */}
-        {isText && (
-          <Section title="Text style" hint={TEXT_MODE_HINT[object.textMode || "normal"]}>
-            <div className="space-y-3">
-              <SelectField
-                label="Font"
-                value={object.fontFamily || "Arial"}
-                onChange={(value) => set({ fontFamily: value })}
-              >
-                <optgroup label="Included with CardEngine">
-                  {BUNDLED_FONTS.map((font) => (
-                    <option key={font.family} value={font.family}>
-                      {font.family} · {font.note}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Standard fonts">
-                  {SYSTEM_FONTS.map((family) => (
-                    <option key={family} value={family}>
-                      {family}
-                    </option>
-                  ))}
-                </optgroup>
-              </SelectField>
-
-              <div className="grid grid-cols-2 gap-3">
-                <NumberField
-                  label="Size"
-                  unit="pt"
-                  step={0.5}
-                  min={1}
-                  max={200}
-                  value={toPt(object.fontSize, card)}
-                  onChange={(pt) => set({ fontSize: Math.max(4, Math.round(fromPt(pt, card))) })}
-                />
-                <label className="block">
-                  <span className="mb-1 block text-xs font-medium" style={{ color: "var(--heading)" }}>
-                    Colour
-                  </span>
-                  <span className="flex items-center gap-2 rounded-xl px-2 py-1.5" style={inputStyle}>
-                    <input
-                      type="color"
-                      aria-label="Text colour"
-                      value={object.color || "#000000"}
-                      onChange={(event) => set({ color: event.target.value })}
-                      className="h-7 w-8 cursor-pointer rounded border-0 bg-transparent p-0"
-                    />
-                    <span className="text-xs uppercase" style={{ color: "var(--muted)" }}>
-                      {object.color || "#000000"}
-                    </span>
-                  </span>
-                </label>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <span className="mb-1 block text-xs font-medium" style={{ color: "var(--heading)" }}>
-                    Style
-                  </span>
-                  <div className="grid grid-cols-3 gap-1 rounded-xl p-1" style={{ background: "rgba(198,185,167,.14)" }}>
-                    {[
-                      { key: "bold", icon: Bold, label: "Bold" },
-                      { key: "italic", icon: Italic, label: "Italic" },
-                      { key: "underline", icon: Underline, label: "Underline" },
-                    ].map(({ key, icon: Icon, label }) => (
-                      <button
-                        key={key}
-                        type="button"
-                        aria-pressed={Boolean(object[key])}
-                        aria-label={label}
-                        title={label}
-                        onClick={() => set({ [key]: !object[key] })}
-                        className="flex items-center justify-center rounded-lg py-2 transition-colors"
-                        style={
-                          object[key]
-                            ? { background: "var(--primary)", color: "white" }
-                            : { color: "var(--heading)" }
-                        }
-                      >
-                        <Icon size={15} />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <Segmented
-                  label="Align"
-                  value={object.textAlign || "left"}
-                  onChange={(value) => set({ textAlign: value })}
-                  options={[
-                    { value: "left", label: "Align left", icon: AlignLeft },
-                    { value: "center", label: "Centre", icon: AlignCenter },
-                    { value: "right", label: "Align right", icon: AlignRight },
-                  ]}
-                />
-              </div>
-
-              <SelectField
-                label="Long text"
-                value={object.textMode || "normal"}
-                onChange={(value) => set({ textMode: value })}
-              >
-                {TEXT_MODES.map((mode) => (
-                  <option key={mode.value} value={mode.value}>
-                    {mode.label}
-                  </option>
-                ))}
-              </SelectField>
-            </div>
-          </Section>
-        )}
-
-        {/* Geometry */}
         <Section title="Position and size" hint="Measured from the card's top-left corner.">
           <div className="grid grid-cols-2 gap-3">
             <NumberField label="X" unit={unit} value={toUnit(object.x, card)} onChange={setLength("x")} />

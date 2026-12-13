@@ -37,7 +37,7 @@ export default function CreateProjectCard({
 
         onClick={onClick}
 
-        className="group relative w-full overflow-hidden rounded-[30px] p-8 text-left transition-all duration-300"
+        className="group relative w-full overflow-hidden rounded-[30px] p-5 text-left sm:p-8 transition-all duration-300"
 
         style={{
 
@@ -63,15 +63,15 @@ export default function CreateProjectCard({
 
         />
 
-        <div className="relative flex items-center justify-between">
+        <div className="relative flex items-center justify-between gap-4">
 
           {/* LEFT */}
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-4 sm:gap-6">
 
             <div
 
-              className="flex h-[72px] w-[72px] items-center justify-center rounded-3xl"
+              className="hidden h-[72px] w-[72px] shrink-0 items-center sm:flex justify-center rounded-3xl"
 
               style={{
                 background:"rgba(89,99,87,.10)",

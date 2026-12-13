@@ -233,7 +233,7 @@ const defaultCardSize = "54 x 86 mm";
 
       <h1
 
-        className="mt-3 text-5xl font-bold"
+        className="mt-3 text-3xl font-bold sm:text-5xl"
 
         style={{
           color:"var(--heading)",
@@ -247,7 +247,7 @@ const defaultCardSize = "54 x 86 mm";
 
       <p
 
-        className="mt-5 max-w-2xl text-lg"
+        className="mt-3 max-w-2xl text-base sm:mt-5 sm:text-lg"
 
         style={{
           color:"var(--muted)",
@@ -264,7 +264,7 @@ const defaultCardSize = "54 x 86 mm";
 
     {/* Stats */}
 
-    <section className="mb-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+    <section className="mb-10 grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
 
       {[
         {
@@ -289,7 +289,7 @@ const defaultCardSize = "54 x 86 mm";
 
           key={card.label}
 
-          className="rounded-[24px] p-7"
+          className="rounded-[24px] p-4 sm:p-7"
 
           style={{
 
@@ -317,7 +317,7 @@ const defaultCardSize = "54 x 86 mm";
 
           <h2
 
-            className="mt-4 text-3xl font-bold"
+            className="mt-2 text-xl font-bold sm:mt-4 sm:text-3xl"
 
             style={{
               color:"var(--heading)",

@@ -13,6 +13,7 @@ import {
   updateLayout,
 
   openSample,
+  updateSettings,
 
   updateAssets,
 
@@ -51,6 +52,7 @@ router
 router.post("/sample", protect, openSample);
 
 router.patch("/:id/assets", protect, updateAssets);
+router.patch("/:id/settings", protect, updateSettings);
 
 router.get(
   "/:id",

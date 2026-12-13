@@ -53,7 +53,7 @@ export default function WorkflowSection() {
 
     <section
   id="workflow"
-  className="py-28"
+  className="py-16 md:py-28"
 >
 
       <div className="mx-auto max-w-6xl px-6">
@@ -107,7 +107,7 @@ export default function WorkflowSection() {
 
           <h2
 
-            className="mt-8 text-5xl font-bold"
+            className="mt-8 text-3xl font-bold sm:text-5xl"
 
             style={{
 
@@ -145,12 +145,12 @@ export default function WorkflowSection() {
 
         {/* Timeline */}
 
-        <div className="relative mt-24">
+        <div className="relative mt-12 md:mt-24">
 
           {/* Vertical Line */}
 
           <div
-  className="absolute left-1/2 top-0 h-full -translate-x-1/2"
+  className="absolute left-7 top-0 h-full -translate-x-1/2 md:left-1/2"
 >
 
   {/* Background Line */}
@@ -265,7 +265,7 @@ export default function WorkflowSection() {
 
 </div>
 
-          <div className="space-y-20">
+          <div className="space-y-10 md:space-y-20">
 
             {steps.map((step,index)=>{
 
@@ -317,7 +317,7 @@ export default function WorkflowSection() {
 
 }}
 
-                  className="relative grid items-center md:grid-cols-[1fr_80px_1fr]"
+                  className="relative grid grid-cols-[56px_1fr] items-start gap-4 md:grid-cols-[1fr_80px_1fr] md:items-center md:gap-0"
 
                 >
 
@@ -327,8 +327,8 @@ export default function WorkflowSection() {
 
                     className={`${
                       left
-                      ? "text-right pr-12"
-                      : "opacity-0"
+                      ? "hidden text-right pr-12 md:block"
+                      : "hidden opacity-0 md:block"
                     }`}
 
                   >
@@ -447,14 +447,23 @@ whileTap={{
 
                   </div>
 
+                  {/* Phones: text beside the circle */}
+                  <div className="pt-2 md:hidden">
+                    <h3 className="text-lg font-semibold" style={{ color: "var(--heading)" }}>
+                      {step.title}
+                    </h3>
+                    <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
+                      {step.text}
+                    </p>
+                  </div>
                   {/* RIGHT */}
 
                   <div
 
                     className={`${
                       !left
-                      ? "pl-12"
-                      : "opacity-0"
+                      ? "hidden pl-12 md:block"
+                      : "hidden opacity-0 md:block"
                     }`}
 
                   >

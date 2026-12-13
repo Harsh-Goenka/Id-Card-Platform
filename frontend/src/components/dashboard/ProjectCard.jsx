@@ -171,6 +171,8 @@ export default function ProjectCard({
 
             {project.card.unit}
 
+            {project.card.sides === "double" && " · front & back"}
+
           </span>
 
         </div>

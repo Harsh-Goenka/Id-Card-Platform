@@ -45,17 +45,17 @@ export default function EditorHeader({ onGenerate, generating }) {
               size={18}
               className="transition-transform duration-200 group-hover:-translate-x-0.5"
             />
-            Exit
+            <span className="hidden sm:inline">Exit</span>
           </button>
-        <div>
-          <div className="flex items-center gap-3">
+        <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-3">
             <h1 
               className="truncate text-xl font-black tracking-tight sm:text-3xl bg-gradient-to-r from-[var(--heading)] to-[var(--primary)] bg-clip-text text-transparent"
             >
               {project.name}
             </h1>
             <span
-              className="rounded-full px-3 py-1 text-xs font-medium"
+              className="hidden shrink-0 rounded-full px-3 py-1 text-xs font-medium sm:inline"
               style={{
                 background: "rgba(198,185,167,.15)",
                 color: "var(--primary)",

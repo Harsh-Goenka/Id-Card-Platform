@@ -40,7 +40,7 @@ export default function PerformanceSection() {
 
   return (
 
-    <section id="performance"className="py-24">
+    <section id="performance" className="py-16 md:py-24">
 
       <div className="mx-auto max-w-7xl px-6">
 
@@ -89,7 +89,7 @@ export default function PerformanceSection() {
 
             <h2
 
-              className="mt-7 text-5xl font-bold"
+              className="mt-7 text-3xl font-bold sm:text-5xl"
 
               style={{
                 color:"var(--heading)",

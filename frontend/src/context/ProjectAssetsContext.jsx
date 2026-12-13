@@ -51,13 +51,52 @@ const serverInfo = (meta) => ({
   },
 });
 
+/** Decoded template image for one side, reloaded when the file changes. */
+function useTemplateImage(projectId, side, meta) {
+  const [loaded, setLoaded] = useState({ key: null, image: null });
+  const info = meta?.template?.[side];
+  const key = info?.name ? `${projectId}:${side}:${info.name}:${info.savedAt || ""}` : null;
+
+  useEffect(() => {
+    if (!key) {
+      return undefined;
+    }
+
+    let cancelled = false;
+
+    getTemplate(projectId, side)
+      .then((blob) => (blob ? decode(blob) : null))
+      .then((image) => {
+        if (cancelled) {
+          image?.close();
+          return;
+        }
+
+        // Free the old image only once the new one replaces it, so the
+        // canvas never draws a closed bitmap.
+        setLoaded((previous) => {
+          if (previous.image && previous.image !== image) {
+            previous.image.close();
+          }
+          return { key, image };
+        });
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, side, key]);
+
+  return key && loaded.key === key ? loaded.image : null;
+}
+
 export function ProjectAssetsProvider({ children }) {
   const { project, setProject, objects } = useEditor();
   const projectId = project?._id;
 
   const [meta, setMeta] = useState(null);
   const [status, setStatus] = useState("loading");
-  const [loadedBackground, setLoadedBackground] = useState({ key: null, image: null });
   const [previewIndex, setPreviewIndex] = useState(0);
   const [loadedPhotos, setLoadedPhotos] = useState({ key: null, photos: new Map() });
   const [fontsVersion, setFontsVersion] = useState(0);
@@ -115,45 +154,11 @@ export function ProjectAssetsProvider({ children }) {
     };
   }, [projectId, isSample]);
 
-  /* ----- Template background ----- */
+  /* ----- Template backgrounds (front and back) ----- */
 
-  const frontTemplateName = meta?.template?.front?.name;
-  const backgroundKey = frontTemplateName
-    ? `${projectId}:${frontTemplateName}:${meta?.template?.front?.savedAt || ""}`
-    : null;
-  const background =
-    backgroundKey && loadedBackground.key === backgroundKey ? loadedBackground.image : null;
-
-  useEffect(() => {
-    if (!backgroundKey) {
-      return undefined;
-    }
-
-    let cancelled = false;
-
-    getTemplate(projectId, "front")
-      .then((blob) => (blob ? decode(blob) : null))
-      .then((image) => {
-        if (cancelled) {
-          image?.close();
-          return;
-        }
-
-        // Free the old image only once the new one replaces it, so the
-        // canvas never draws a closed bitmap.
-        setLoadedBackground((previous) => {
-          if (previous.image && previous.image !== image) {
-            previous.image.close();
-          }
-          return { key: backgroundKey, image };
-        });
-      })
-      .catch(() => {});
-
-    return () => {
-      cancelled = true;
-    };
-  }, [projectId, backgroundKey]);
+  const front = useTemplateImage(projectId, "front", meta);
+  const back = useTemplateImage(projectId, "back", meta);
+  const backgrounds = useMemo(() => ({ front, back }), [front, back]);
 
   /* ----- Fonts used in the design ----- */
 
@@ -300,7 +305,8 @@ export function ProjectAssetsProvider({ children }) {
     status,
     meta,
     cardPixels,
-    background,
+    background: front,
+    backgrounds,
     fontsVersion,
     rowCount,
     previewIndex: safeIndex,

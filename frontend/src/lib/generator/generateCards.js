@@ -1,7 +1,8 @@
 /**
  * Generates every card in the browser and streams them into one ZIP:
- *   cards/0001-<id>.jpg ...   one print-resolution JPEG per row
- *   print-sheets.pdf          A4 sheets with cut lines, ready to print
+ *   cards/0001-<id>.jpg ...        one print-resolution JPEG per row
+ *   (or 0001-<id>-front.jpg and 0001-<id>-back.jpg for two-sided cards)
+ *   print-sheets.pdf               print sheets with cut lines
  *
  * Rendering runs on a pool of Web Workers (one per spare CPU core). Results
  * are written in order as they finish, so memory stays flat: on desktop
@@ -11,8 +12,9 @@ import { Zip, ZipPassThrough } from "fflate";
 
 import { cellText, drawCard, photoKey } from "../render/cardRenderer";
 import { getPhoto } from "../storage/localProjectStore";
-import PdfWriter from "./pdfWriter";
+import PdfWriter, { computePrintLayout, DEFAULT_PRINT } from "./pdfWriter";
 import { fontsInLayout, loadFonts } from "../render/fonts";
+import { setJpegDpi } from "./jpegDpi";
 
 const JPEG_QUALITY = 0.92;
 const CONSOLIDATE_BYTES = 32 * 1024 * 1024;
@@ -161,7 +163,7 @@ const createWorkerPool = async (count, init) => {
         entry.busy -= 1;
 
         if (data.type === "card") {
-          task.resolve({ bytes: data.bytes, missing: data.missing });
+          task.resolve({ images: data.images, missing: data.missing, badCodes: data.badCodes });
         } else {
           task.reject(new Error(data.message));
         }
@@ -226,57 +228,65 @@ const decodeImage = async (blob) => {
 };
 
 /** Fallback for browsers without OffscreenCanvas in workers. */
-const createMainThreadRenderer = async ({ projectId, card, objects, template, quality }) => {
-  await loadFonts(fontsInLayout(objects), document.fonts);
+const createMainThreadRenderer = async ({ projectId, card, sides, quality, dpi }) => {
+  await loadFonts(sides.flatMap((side) => fontsInLayout(side.objects)), document.fonts);
 
   const canvas = document.createElement("canvas");
   canvas.width = card.width;
   canvas.height = card.height;
   const ctx = canvas.getContext("2d");
-  const background = template ? await decodeImage(template) : null;
+  const backgrounds = await Promise.all(
+    sides.map((side) => (side.template ? decodeImage(side.template) : null))
+  );
 
   return {
     capacity: 1,
 
     async render(index, record) {
-      const photos = new Map();
+      const images = [];
       let missing = 0;
+      let badCodes = 0;
 
-      for (const object of objects) {
-        if (object.type !== "image" || !object.binding) {
-          continue;
+      for (const [sideIndex, side] of sides.entries()) {
+        const photos = new Map();
+
+        for (const object of side.objects) {
+          if (object.type !== "image" || !object.binding) {
+            continue;
+          }
+
+          const key = photoKey(cellText(record, object.binding));
+          const blob = key ? await getPhoto(projectId, key) : null;
+          const image = blob ? await decodeImage(blob).catch(() => null) : null;
+
+          if (!image) {
+            missing += 1;
+          }
+
+          photos.set(object.id, image);
         }
 
-        const key = photoKey(cellText(record, object.binding));
-        const blob = key ? await getPhoto(projectId, key) : null;
-        const image = blob ? await decodeImage(blob).catch(() => null) : null;
+        badCodes += drawCard(ctx, {
+          width: card.width,
+          height: card.height,
+          background: backgrounds[sideIndex],
+          objects: side.objects,
+          record,
+          getPhoto: (object) => photos.get(object.id) || null,
+        });
 
-        if (!image) {
-          missing += 1;
-        }
+        photos.forEach((image) => image?.close?.());
 
-        photos.set(object.id, image);
+        const blob = await new Promise((resolve) =>
+          canvas.toBlob(resolve, "image/jpeg", quality)
+        );
+        images.push(setJpegDpi(new Uint8Array(await blob.arrayBuffer()), dpi));
       }
-
-      drawCard(ctx, {
-        width: card.width,
-        height: card.height,
-        background,
-        objects,
-        record,
-        getPhoto: (object) => photos.get(object.id) || null,
-      });
-
-      photos.forEach((image) => image?.close?.());
-
-      const blob = await new Promise((resolve) =>
-        canvas.toBlob(resolve, "image/jpeg", quality)
-      );
 
       // Let the page repaint between cards.
       await new Promise((resolve) => setTimeout(resolve, 0));
 
-      return { bytes: new Uint8Array(await blob.arrayBuffer()), missing };
+      return { images, missing, badCodes };
     },
 
     destroy() {},
@@ -294,26 +304,34 @@ const safeName = (value) =>
 
 const labelColumn = (objects) =>
   objects.find((object) => object.type === "image" && object.binding)?.binding ||
-  objects.find((object) => object.type === "text" && object.binding)?.binding ||
+  objects.find((object) => object.type !== "image" && object.binding)?.binding ||
   null;
 
 /* ---------- Main entry ---------- */
 
 /**
  * project: { id, name }
- * card: { width, height } in pixels, plus widthMm, heightMm
- * onProgress({ done, total, missingPhotos })
+ * card: { width, height } in pixels, plus widthMm, heightMm and dpi
+ * sides: [{ name: "front", objects, template }, { name: "back", ... }]
+ * print: print sheet settings (see DEFAULT_PRINT)
+ * onProgress({ done, total, missingPhotos, badCodes })
  */
 export const generateCards = async ({
   project,
   card,
-  objects,
+  sides,
   rows,
-  template,
+  print = DEFAULT_PRINT,
   destination,
   onProgress = () => {},
   signal,
 }) => {
+  const layout = computePrintLayout(card, print, sides.length);
+
+  if (layout.error) {
+    throw new Error(layout.error);
+  }
+
   const total = rows.length;
   const sink =
     destination.kind === "file"
@@ -350,19 +368,24 @@ export const generateCards = async ({
   };
 
   const pdfSink = new BlobSink();
-  const pdf = new PdfWriter((chunk) => pdfSink.write(chunk), {
-    widthMm: card.widthMm,
-    heightMm: card.heightMm,
-    pixelWidth: card.width,
-    pixelHeight: card.height,
-  });
+  const pdf = new PdfWriter(
+    (chunk) => pdfSink.write(chunk),
+    {
+      widthMm: card.widthMm,
+      heightMm: card.heightMm,
+      pixelWidth: card.width,
+      pixelHeight: card.height,
+    },
+    layout,
+    { sides: sides.length, cutLines: print.cutLines !== false }
+  );
 
   const init = {
     projectId: project.id,
     card: { width: card.width, height: card.height },
-    objects,
-    template,
+    sides,
     quality: JPEG_QUALITY,
+    dpi: card.dpi,
   };
 
   let renderer;
@@ -380,12 +403,14 @@ export const generateCards = async ({
   }
 
   const digits = Math.max(4, String(total).length);
-  const column = labelColumn(objects);
+  const column = labelColumn(sides.flatMap((side) => side.objects));
+  const twoSided = sides.length > 1;
   const results = new Map();
   let nextToSend = 0;
   let nextToWrite = 0;
 
   let cardsMissingPhotos = 0;
+  let cardsWithBadCodes = 0;
 
   const checkCancelled = () => {
     if (signal?.aborted) {
@@ -411,22 +436,29 @@ export const generateCards = async ({
 
       const writeReady = async () => {
         while (results.has(nextToWrite)) {
-          const { bytes, missing } = results.get(nextToWrite);
+          const { images, missing, badCodes } = results.get(nextToWrite);
           results.delete(nextToWrite);
 
           const label = column ? safeName(cellText(rows[nextToWrite], column)) : "";
-          const number = String(nextToWrite + 1).padStart(digits, "0");
+          const base = `cards/${String(nextToWrite + 1).padStart(digits, "0")}${label ? `-${label}` : ""}`;
 
-          addFile(`cards/${number}${label ? `-${label}` : ""}.jpg`, bytes);
-          pdf.addCard(bytes);
-
+          images.forEach((bytes, side) => {
+            addFile(twoSided ? `${base}-${sides[side].name}.jpg` : `${base}.jpg`, bytes);
+          });
+          pdf.addCard(images);
 
           cardsMissingPhotos += missing > 0 ? 1 : 0;
+          cardsWithBadCodes += badCodes > 0 ? 1 : 0;
           nextToWrite += 1;
         }
 
         await sink.drain();
-        onProgress({ done: nextToWrite, total, missingPhotos: cardsMissingPhotos });
+        onProgress({
+          done: nextToWrite,
+          total,
+          missingPhotos: cardsMissingPhotos,
+          badCodes: cardsWithBadCodes,
+        });
       };
 
       const pump = () => {
@@ -506,7 +538,12 @@ export const generateCards = async ({
       downloadBlob(sink.toBlob("application/zip"), destination.fileName);
     }
 
-    return { total, missingPhotos: cardsMissingPhotos };
+    return {
+      total,
+      missingPhotos: cardsMissingPhotos,
+      badCodes: cardsWithBadCodes,
+      perPage: layout.perPage,
+    };
   } catch (error) {
     renderer.destroy();
     zip.terminate();
