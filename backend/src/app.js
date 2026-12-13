@@ -58,6 +58,18 @@ app.use(
   })
 );
 
+// TEMPORARY: shows how the host forwards the visitor's IP. Remove after checking.
+app.get("/api/_ipcheck", (req, res) => {
+  res.json({
+    ip: req.ip,
+    ips: req.ips,
+    xff: req.headers["x-forwarded-for"] || null,
+    cf: req.headers["cf-connecting-ip"] || null,
+    trueClient: req.headers["true-client-ip"] || null,
+    xReal: req.headers["x-real-ip"] || null,
+  });
+});
+
 app.get("/api/health", (req, res) => {
   res.status(200).json({ success: true, message: "Server Running" });
 });
