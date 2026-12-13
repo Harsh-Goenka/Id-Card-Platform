@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { register } from "../services/auth.service";
 import { motion } from "framer-motion";
+import AuthShell from "../components/auth/AuthShell";
 import GoogleSignInButton, {
   AuthDivider,
 } from "../components/auth/GoogleSignInButton";
@@ -139,363 +140,23 @@ export default function RegisterPage() {
   };
 
   return (
-
-    <div
-
-      className="relative flex min-h-screen items-center justify-center overflow-hidden px-3 py-6 sm:px-6 sm:py-12"
-
-      style={{
-        background:"var(--background)",
-      }}
-
+    <AuthShell
+      title="Your first batch of cards is minutes away"
+      text="Every new account comes with a demo project of 24 students, ready to generate."
     >
-
-      {/* Background */}
-
-      <div
-
-        className="absolute -left-32 -top-32 h-96 w-96 rounded-full blur-[110px]"
-
-        style={{
-          background:"rgba(198,185,167,.22)",
-        }}
-
-      />
-
-      <div
-
-        className="absolute -bottom-40 right-0 h-[420px] w-[420px] rounded-full blur-[120px]"
-
-        style={{
-          background:"rgba(89,99,87,.10)",
-        }}
-
-      />
-
-      {/* Glass Card */}
-
-      <motion.div
-
-        initial={{
-          opacity:0,
-          y:30,
-        }}
-
-        animate={{
-          opacity:1,
-          y:0,
-        }}
-
-        transition={{
-          duration:.7,
-        }}
-
-        className="relative grid w-full max-w-6xl overflow-hidden rounded-[28px] sm:rounded-[36px] lg:grid-cols-2"
-
-        style={{
-
-          background:"rgba(255,255,255,.62)",
-
-          backdropFilter:"blur(26px)",
-
-          WebkitBackdropFilter:"blur(26px)",
-
-          border:"1px solid rgba(255,255,255,.45)",
-
-          boxShadow:"0 25px 80px rgba(38,37,35,.10)",
-
-        }}
-
-      >
-
-        {/* LEFT */}
-
-        <div
-
-          className="relative hidden overflow-hidden p-14 lg:block"
-
-          style={{
-
-            background:
-            "linear-gradient(180deg,#FCFBF9,#F5F2EE)",
-
-          }}
-
-        >
-
-          {/* Left Side */}
-
-          <div className="relative z-10 flex h-full flex-col">
-
-            {/* Logo */}
-
-            <div>
-
-              <div className="flex items-center gap-4">
-
-                <div
-                  className="flex h-14 w-14 items-center justify-center rounded-2xl text-xl font-bold"
-                  style={{
-                    background: "var(--primary)",
-                    color: "white",
-                  }}
-                >
-
-                  CE
-
-                </div>
-
-                <div>
-
-                  <h1
-                    className="text-3xl font-bold"
-                    style={{
-                      color: "var(--heading)",
-                    }}
-                  >
-
-                    Card Engine
-
-                  </h1>
-
-                  <p
-                    className="mt-1"
-                    style={{
-                      color: "var(--muted)",
-                    }}
-                  >
-
-                    Professional ID Card Generation
-
-                  </p>
-
-                </div>
-
-              </div>
-
-              {/* Heading */}
-
-              <h2
-                className="mt-8 text-3xl font-bold leading-tight"
-                style={{
-                  color: "var(--heading)",
-                }}
-              >
-
-                Create Your
-
-                <br />
-
-                Account
-
-              </h2>
-
-              <p
-                className="mt-4 max-w-md"
-                style={{
-                  color: "var(--text)",
-                }}
-              >
-
-                Build your first project,
-                design beautiful templates and
-                generate thousands of professional
-                ID cards effortlessly.
-
-              </p>
-
-            </div>
-
-            {/* Timeline */}
-
-            <div className="relative mt-12">
-
-              {/* Line */}
-
-              <div
-                className="absolute left-5 top-7 h-[300px] w-[2px]"
-                style={{
-                  background: "rgba(89,99,87,.15)",
-                }}
-              />
-
-              {[
-                {
-                  title: "Create Account",
-                  text: "Get Started",
-                },
-
-                {
-                  title: "Create Project",
-                  text: "Organize Everything",
-                },
-
-                {
-                  title: "Upload Data",
-                  text: "Excel • Photos • Template",
-                },
-
-                {
-                  title: "Generate Cards",
-                  text: "PDF • JPG • ZIP",
-                },
-
-              ].map((item,index)=>(
-
-                <motion.div
-
-                  key={item.title}
-
-                  initial={{
-                    opacity:0,
-                    x:-20,
-                  }}
-
-                  animate={{
-                    opacity:1,
-                    x:0,
-                    y:[0,-4,0],
-                  }}
-
-                  transition={{
-                    opacity:{
-                      delay:index*.12,
-                      duration:.5,
-                    },
-                    x:{
-                      delay:index*.12,
-                      duration:.5,
-                    },
-                    y:{
-                      duration:4,
-                      repeat:Infinity,
-                      delay:index*.35,
-                    },
-                  }}
-
-                  className="relative mb-5 ml-3 flex items-center gap-4"
-
-                >
-
-                  {/* Circle */}
-
-                  <div
-
-                    className="relative z-10 flex h-5 w-5 items-center justify-center rounded-full"
-
-                    style={{
-                      background:"white",
-                      border:"2px solid var(--primary)",
-                    }}
-
-                  >
-
-                    <div
-
-                      className="h-1.5 w-1.5 rounded-full"
-
-                      style={{
-                        background:"var(--primary)",
-                      }}
-
-                    />
-
-                  </div>
-
-                  {/* Card */}
-
-                  <div
-
-                    className="rounded-xl px-5 py-3"
-
-                    style={{
-
-                      background:"rgba(255,255,255,.72)",
-
-                      border:"1px solid rgba(255,255,255,.55)",
-
-                      boxShadow:"0 12px 30px rgba(38,37,35,.06)",
-
-                    }}
-
-                  >
-
-                    <h3
-
-                      className="font-semibold"
-
-                      style={{
-                        color:"var(--heading)",
-                      }}
-
-                    >
-
-                      {item.title}
-
-                    </h3>
-
-                    <p
-
-                      className="mt-1 text-sm"
-
-                      style={{
-                        color:"var(--muted)",
-                      }}
-
-                    >
-
-                      {item.text}
-
-                    </p>
-
-                  </div>
-
-                </motion.div>
-
-              ))}
-
-            </div>
-
-          </div>
-
-        </div>
-
-        {/* RIGHT */}
-
-        <div className="p-6 sm:p-12 lg:p-16">
-
-          {/* Register Form */}
-
-          <form
+      <form
             onSubmit={handleSubmit}
-            className="mx-auto flex h-full max-w-md flex-col justify-center"
+            className="flex flex-col"
           >
 
-            <span
-              className="w-fit rounded-full px-4 py-2 text-sm font-medium"
-              style={{
-                background: "rgba(198,185,167,.18)",
-                border: "1px solid var(--border)",
-                color: "var(--heading)",
-              }}
-            >
-
-              Register
-
-            </span>
-
             <h2
-              className="mt-6 text-3xl font-bold sm:mt-8 sm:text-4xl"
+              className="text-3xl font-semibold sm:text-4xl"
               style={{
                 color: "var(--heading)",
               }}
             >
 
-              Create Your
-
-              <br />
-
-              Account
+              Create your account
 
             </h2>
 
@@ -839,15 +500,6 @@ export default function RegisterPage() {
 
             <motion.button
 
-              whileHover={{
-                y:-2,
-                scale:1.01,
-              }}
-
-              whileTap={{
-                scale:.98,
-              }}
-
               disabled={loading}
 
               type="submit"
@@ -916,13 +568,7 @@ export default function RegisterPage() {
             </div>
 
           </form>
-
-        </div>
-
-      </motion.div>
-
-    </div>
-
+    </AuthShell>
   );
 
 }

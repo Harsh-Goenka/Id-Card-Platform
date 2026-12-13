@@ -1,244 +1,82 @@
-import {
-  
-  Mail,
-} from "lucide-react";
+import { Link } from "react-router-dom";
 
-export default function Footer(){
+import { useAuth } from "../../context/AuthContext";
+import { Logo } from "../Navbar";
 
-  return(
+export default function Footer() {
+  const { user } = useAuth();
 
-    <footer
-
-      className="border-t py-4"
-
-      style={{
-        borderColor:"var(--border)",
-      }}
-
-    >
-
-      <div className="mx-auto flex max-w-7xl flex-col gap-16 px-6 lg:flex-row lg:justify-between">
-
-        {/* Brand */}
-
-        <div>
-
-          <div
-
-            className="flex items-center gap-3"
-
-          >
-
-            <div
-
-              className="flex h-12 w-12 items-center justify-center rounded-xl text-lg font-bold"
-
-              style={{
-                background:"var(--primary)",
-                color:"white",
-              }}
-
-            >
-
-              CE
-
-            </div>
-
-            <div>
-
-              <h2
-
-                className="text-2xl font-bold"
-
-                style={{
-                  color:"var(--heading)",
-                }}
-
-              >
-
-                Card Engine
-
-              </h2>
-
-              <p
-
-                className="mt-1"
-
-                style={{
-                  color:"var(--muted)",
-                }}
-
-              >
-
-                Professional Bulk ID Card Generation
-
-              </p>
-
-            </div>
-
-          </div>
-
-        </div>
-
-        {/* Links */}
-
-        <div className="grid gap-12 sm:grid-cols-3">
-
-          <div>
-
-            <h3
-
-              className="mb-5 font-semibold"
-
-              style={{
-                color:"var(--heading)",
-              }}
-
-            >
-
-              Product
-
-            </h3>
-
-            <div className="space-y-3">
-
-              <a href="#features">Features</a>
-
-              <br/>
-
-              <a href="#workflow">Workflow</a>
-
-            </div>
-
-          </div>
-
-          <div>
-
-            <h3
-
-              className="mb-5 font-semibold"
-
-              style={{
-                color:"var(--heading)",
-              }}
-
-            >
-
-              Developer
-
-            </h3>
-
-            <p>
-
-              Harsh Goenka
-
+  return (
+    <>
+      <section className="py-24 lg:py-32" aria-labelledby="cta-title">
+        <div className="page flex flex-col items-start gap-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-[40rem]">
+            <h2 id="cta-title" className="h2">
+              Open the demo and press Generate
+            </h2>
+            <p className="lede mt-5">
+              Twenty-four sample students, photos and a finished design are waiting in every new account. See your
+              first stack of cards in under a minute.
             </p>
-
-            <div
-
-              className="mt-4 flex items-center gap-2"
-
-            >
-
-              <Mail size={16}/>
-
-              <a href="mailto:harshgoenka2004@gmail.com">
-
-                harshgoenka2004@gmail.com
-
-              </a>
-
-            </div>
-
-            <div
-
-              className="mt-3 flex items-center gap-2"
-
-            >
-
-              <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className="shrink-0"
-  >
-    <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
-    <path d="M9 18c-4.51 2-5-2-7-2" />
-  </svg>
-
-              <a
-
-                href="https://github.com/Harsh-Goenka/Id-Card-Platform"
-
-                target="_blank"
-
-                rel="noreferrer"
-
-              >
-
-                GitHub Repository
-
-              </a>
-
-            </div>
-
           </div>
-
-          <div>
-
-            <h3
-
-              className="mb-5 font-semibold"
-
-              style={{
-                color:"var(--heading)",
-              }}
-
-            >
-
-              Built With
-
-            </h3>
-
-            <p>React</p>
-
-            <p>Node.js</p>
-
-            <p>MongoDB</p>
-
-            <p>Canvas</p>
-
-            <p>Express</p>
-
+          <div className="flex flex-wrap gap-3">
+            {user ? (
+              <Link to="/dashboard" className="btn btn-primary btn-lg">
+                Open dashboard
+              </Link>
+            ) : (
+              <>
+                <Link to="/register" className="btn btn-primary btn-lg">
+                  Create free account
+                </Link>
+                <Link to="/login" className="btn btn-outline btn-lg">
+                  Log in
+                </Link>
+              </>
+            )}
           </div>
-
         </div>
+      </section>
 
-      </div>
-
-      <div
-
-        className="mx-auto mt-2 max-w-7xl border-t pt-8 text-center"
-
-        style={{
-          borderColor:"var(--border)",
-          color:"var(--muted)",
-        }}
-
-      >
-
-        © {new Date().getFullYear()} Card Engine · Designed & Developed by Harsh Goenka
-
-      </div>
-
-    </footer>
-
+      <footer style={{ borderTop: "1px solid var(--border)" }}>
+        <div className="page flex flex-col gap-6 py-10 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <Logo />
+            <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>
+              Bulk ID cards from a spreadsheet. Built by Harsh Goenka.
+            </p>
+          </div>
+          <nav aria-label="Footer">
+            <ul className="flex flex-wrap gap-x-1 gap-y-1 text-sm">
+              <li>
+                <a href="#how" className="nav-link">
+                  How it works
+                </a>
+              </li>
+              <li>
+                <a href="#features" className="nav-link">
+                  Features
+                </a>
+              </li>
+              <li>
+                <Link to="/privacy" className="nav-link">
+                  Privacy policy
+                </Link>
+              </li>
+              <li>
+                <a href="https://github.com/Harsh-Goenka/Id-Card-Platform" className="nav-link" target="_blank" rel="noreferrer">
+                  GitHub
+                </a>
+              </li>
+              <li>
+                <a href="mailto:harshgoenka2004@gmail.com" className="nav-link">
+                  Contact
+                </a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </footer>
+    </>
   );
-
 }

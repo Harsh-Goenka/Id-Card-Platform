@@ -1,529 +1,126 @@
-import {
-  FileSpreadsheet,
-  ImageIcon,
-  PenTool,
-  Cpu,
-  Archive,
-} from "lucide-react";
+import { useEffect, useRef } from "react";
+import { FileSpreadsheet, Images, LayoutTemplate, Printer } from "lucide-react";
 
-import { motion } from "framer-motion";
+import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
-const steps = [
-
+const STEPS = [
   {
     icon: FileSpreadsheet,
-    title: "Import Excel",
-    text: "Upload student records",
-    side: "left",
+    title: "Add your spreadsheet",
+    text: "Excel or CSV, one row per person. If the file has several sheets, pick one or combine the ones that share columns.",
+    detail: ["students.xlsx", "1,000 rows · 7 columns"],
   },
-
   {
-    icon: ImageIcon,
-    title: "Upload Photos",
-    text: "Automatic photo mapping",
-    side: "right",
+    icon: Images,
+    title: "Add the photos",
+    text: "Drop a ZIP or a folder. Each photo is matched to its row by file name, so MC24-0417.jpg lands on Aarav's card.",
+    detail: ["photos.zip", "998 of 1,000 matched"],
   },
-
   {
-    icon: PenTool,
-    title: "Design Layout",
-    text: "Drag, resize and bind fields",
-    side: "left",
+    icon: LayoutTemplate,
+    title: "Place the fields once",
+    text: "Upload your card background and drag the name, photo and QR code into place, or let Auto layout do it from your columns.",
+    detail: ["Front and back", "11 boxes"],
   },
-
   {
-    icon: Cpu,
-    title: "Generate",
-    text: "Multi-threaded rendering",
-    side: "right",
+    icon: Printer,
+    title: "Generate and print",
+    text: "Make every card, or just rows 101 to 150. You get a JPG for each card at its exact size and a PDF of print sheets.",
+    detail: ["cards.zip", "1,000 cards · 100 A4 sheets"],
   },
-
-  {
-    icon: Archive,
-    title: "Download",
-    text: "PDF, JPG and ZIP export",
-    side: "left",
-  },
-
 ];
 
 export default function WorkflowSection() {
+  const listRef = useRef(null);
+  const railRef = useRef(null);
+  const reducedMotion = usePrefersReducedMotion();
+
+  // The rail beside the steps fills as you read down them.
+  useEffect(() => {
+    if (reducedMotion) {
+      if (railRef.current) railRef.current.style.transform = "scaleY(1)";
+      return undefined;
+    }
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const list = listRef.current;
+      if (!list || !railRef.current) return;
+      const rect = list.getBoundingClientRect();
+      const middle = window.innerHeight * 0.6;
+      const progress = Math.min(1, Math.max(0, (middle - rect.top) / rect.height));
+      railRef.current.style.transform = `scaleY(${progress})`;
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [reducedMotion]);
 
   return (
-
-    <section
-  id="workflow"
-  className="py-16 md:py-28"
->
-
-      <div className="mx-auto max-w-6xl px-6">
-
-        {/* Heading */}
-
-        <motion.div
-
-          initial={{
-            opacity:0,
-            y:40,
-          }}
-
-          whileInView={{
-            opacity:1,
-            y:0,
-          }}
-
-          viewport={{
-            once:false,
-            amount:.3,
-          }}
-
-          transition={{
-            duration:.7,
-          }}
-
-          className="mx-auto max-w-3xl text-center"
-
-        >
-
-          <span
-
-            className="rounded-full px-4 py-2 text-sm font-medium"
-
-            style={{
-
-              background:"rgba(198,185,167,.18)",
-
-              border:"1px solid var(--border)",
-
-              color:"var(--heading)",
-
-            }}
-
-          >
-
-            Workflow
-
-          </span>
-
-          <h2
-
-            className="mt-8 text-3xl font-bold sm:text-5xl"
-
-            style={{
-
-              color:"var(--heading)",
-
-            }}
-
-          >
-
-            From Spreadsheet
-
-            <br/>
-
-            to Finished Cards
-
+    <section id="how" className="scroll-mt-16 py-24 lg:py-32" aria-labelledby="how-title">
+      <div className="page grid gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20">
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <h2 id="how-title" className="h2">
+            From a list of names to a stack of cards in four steps
           </h2>
-
-          <p
-
-            className="mt-6 text-lg leading-8"
-
-            style={{
-
-              color:"var(--text)",
-
-            }}
-
-          >
-
-            Five simple steps from import to print.
-
+          <p className="lede mt-5">
+            The work you&apos;d do card by card in a design tool happens once. Change the design later and every card
+            follows.
           </p>
-
-        </motion.div>
-
-        {/* Timeline */}
-
-        <div className="relative mt-12 md:mt-24">
-
-          {/* Vertical Line */}
-
-          <div
-  className="absolute left-7 top-0 h-full -translate-x-1/2 md:left-1/2"
->
-
-  {/* Background Line */}
-
-  <div
-
-    className="absolute inset-0 w-[2px]"
-
-    style={{
-
-      background:
-        "rgba(89,99,87,.12)",
-
-    }}
-
-  />
-
-  {/* Growing Line */}
-
-  <motion.div
-
-    initial={{
-
-      scaleY:0,
-
-    }}
-
-    whileInView={{
-
-      scaleY:1,
-
-    }}
-
-    viewport={{
-
-      once:false,
-
-      amount:.3,
-
-    }}
-
-    transition={{
-
-      duration:1.2,
-
-    }}
-
-    style={{
-
-      transformOrigin:"top",
-
-      background:"var(--primary)",
-
-      opacity:.35,
-
-    }}
-
-    className="absolute inset-0 w-[2px]"
-
-  />
-
-  {/* Moving Glow */}
-
-  <motion.div
-
-    initial={{
-
-      y:0,
-
-      opacity:0,
-
-    }}
-
-    whileInView={{
-
-      y:"100%",
-
-      opacity:[0,1,1,0],
-
-    }}
-
-    viewport={{
-
-      once:false,
-
-      amount:.3,
-
-    }}
-
-    transition={{
-
-      duration:2.8,
-
-      repeat:Infinity,
-
-      ease:"linear",
-
-    }}
-
-    className="absolute left-1/2 h-4 w-4 -translate-x-1/2 rounded-full"
-
-    style={{
-
-      background:"var(--primary)",
-
-      boxShadow:
-        "0 0 18px rgba(89,99,87,.45)",
-
-    }}
-
-  />
-
-</div>
-
-          <div className="space-y-10 md:space-y-20">
-
-            {steps.map((step,index)=>{
-
-              const Icon=step.icon;
-
-              const left=step.side==="left";
-
-              return(
-
-                <motion.div
-
-                  key={step.title}
-
-                  initial={{
-
-    opacity:0,
-
-    x:left?-80:80,
-
-    scale:.95,
-
-}}
-
-                  whileInView={{
-
-    opacity:1,
-
-    x:0,
-
-    scale:1,
-
-}}
-
-                  viewport={{
-
-                    once:false,
-
-                    amount:.4,
-
-                  }}
-
-                  transition={{
-
-    duration:.75,
-
-    ease:"easeOut",
-
-    delay:index*.08,
-
-}}
-
-                  className="relative grid grid-cols-[56px_1fr] items-start gap-4 md:grid-cols-[1fr_80px_1fr] md:items-center md:gap-0"
-
-                >
-
-                  {/* LEFT */}
-
-                  <div
-
-                    className={`${
-                      left
-                      ? "hidden text-right pr-12 md:block"
-                      : "hidden opacity-0 md:block"
-                    }`}
-
-                  >
-
-                    {left && (
-
-                      <>
-
-                        <h3
-
-                          className="text-xl font-semibold"
-
-                          style={{
-
-                            color:"var(--heading)",
-
-                          }}
-
-                        >
-
-                          {step.title}
-
-                        </h3>
-
-                        <p
-
-                          className="mt-2"
-
-                          style={{
-
-                            color:"var(--muted)",
-
-                          }}
-
-                        >
-
-                          {step.text}
-
-                        </p>
-
-                      </>
-
-                    )}
-
-                  </div>
-
-                  {/* Circle */}
-
-                  <div className="flex justify-center">
-
-                    <motion.div
-
-                      whileHover={{
-
-  scale:1.12,
-
-  rotate:3,
-
-}}
-whileTap={{
-
-  scale:.95,
-
-}}
-
-                      transition={{
-
-                        duration:.2,
-
-                      }}
-
-                      className="flex h-14 w-14 items-center justify-center rounded-full"
-
-                      style={{
-
-                        background:"white",
-
-                        border:"2px solid var(--border)",
-
-                        boxShadow:
-"0 12px 35px rgba(89,99,87,.14)",
-
-                      }}
-
-                    >
-
-                      <motion.div
-
-    whileHover={{
-
-        rotate:-12,
-
-        scale:1.08,
-
-    }}
-
-    transition={{
-
-        duration:.25,
-
-    }}
-
->
-
-    <Icon
-
-        size={24}
-
-        color="var(--primary)"
-
-    />
-
-</motion.div>
-
-                    </motion.div>
-
-                  </div>
-
-                  {/* Phones: text beside the circle */}
-                  <div className="pt-2 md:hidden">
-                    <h3 className="text-lg font-semibold" style={{ color: "var(--heading)" }}>
-                      {step.title}
-                    </h3>
-                    <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-                      {step.text}
-                    </p>
-                  </div>
-                  {/* RIGHT */}
-
-                  <div
-
-                    className={`${
-                      !left
-                      ? "hidden pl-12 md:block"
-                      : "hidden opacity-0 md:block"
-                    }`}
-
-                  >
-
-                    {!left && (
-
-                      <>
-
-                        <h3
-
-                          className="text-xl font-semibold"
-
-                          style={{
-
-                            color:"var(--heading)",
-
-                          }}
-
-                        >
-
-                          {step.title}
-
-                        </h3>
-
-                        <p
-
-                          className="mt-2"
-
-                          style={{
-
-                            color:"var(--muted)",
-
-                          }}
-
-                        >
-
-                          {step.text}
-
-                        </p>
-
-                      </>
-
-                    )}
-
-                  </div>
-
-                </motion.div>
-
-              );
-
-            })}
-
-          </div>
-
         </div>
 
+        <ol ref={listRef} className="relative">
+          <span
+            aria-hidden="true"
+            className="absolute bottom-6 left-[21px] top-6 w-px"
+            style={{ background: "var(--border)" }}
+          />
+          <span
+            ref={railRef}
+            aria-hidden="true"
+            className="absolute bottom-6 left-[21px] top-6 w-px origin-top"
+            style={{ background: "var(--primary)", transform: "scaleY(0)" }}
+          />
+          {STEPS.map((step, index) => (
+            <li key={step.title} className="relative grid grid-cols-[44px_minmax(0,1fr)] gap-5 pb-12 last:pb-0">
+              <span
+                className="relative z-10 flex h-11 w-11 items-center justify-center rounded-full text-sm font-medium tabular-nums"
+                style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--heading)" }}
+              >
+                {index + 1}
+              </span>
+              <div className="pt-2">
+                <h3 className="text-xl" style={{ color: "var(--heading)" }}>
+                  {step.title}
+                </h3>
+                <p className="mt-2 max-w-[34rem]" style={{ color: "var(--text)" }}>
+                  {step.text}
+                </p>
+                <div
+                  className="mt-5 flex max-w-[26rem] items-center gap-3 rounded-xl px-4 py-3"
+                  style={{ background: "var(--surface)", border: "1px solid var(--border)" }}
+                >
+                  <step.icon size={20} color="var(--primary)" aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-[0.9375rem] font-medium" style={{ color: "var(--heading)" }}>
+                      {step.detail[0]}
+                    </span>
+                    <span className="block text-sm" style={{ color: "var(--muted)" }}>
+                      {step.detail[1]}
+                    </span>
+                  </span>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
       </div>
-
     </section>
-
   );
-
 }

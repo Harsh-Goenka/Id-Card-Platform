@@ -1,492 +1,137 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { Menu, X } from "lucide-react";
+
 import { useAuth } from "../context/AuthContext";
-import {
-  Menu,
-  X,
-} from "lucide-react";
 
-export default function Navbar() {
-
-  const { user } = useAuth();
-
-  const [scrolled, setScrolled] =
-    useState(false);
-
-  const [open, setOpen] =
-    useState(false);
-    const [activeSection, setActiveSection] =
-  useState("home");
-
-  useEffect(() => {
-
-  const sections = [
-    "home",
-    "features",
-    "workflow",
-    "performance",
-    "cta",
-  ];
-
-  const handleScroll = () => {
-
-    setScrolled(window.scrollY > 30);
-
-    let current = "home";
-
-    sections.forEach((id) => {
-
-      const section =
-        document.getElementById(id);
-
-      if (!section) return;
-
-      const top =
-        section.offsetTop;
-
-      if (
-        window.scrollY >= top - 180
-      ) {
-        current = id;
-      }
-
-    });
-
-    setActiveSection(current);
-
-  };
-
-  window.addEventListener(
-    "scroll",
-    handleScroll
-  );
-
-  handleScroll();
-
-  return () =>
-    window.removeEventListener(
-      "scroll",
-      handleScroll
-    );
-
-}, []);
-const navItems = [
-
-  {
-    id:"home",
-    label:"Home",
-  },
-
-  {
-    id:"features",
-    label:"Features",
-  },
-
-  {
-    id:"workflow",
-    label:"Workflow",
-  },
-
-  {
-    id:"performance",
-    label:"Why Card Engine",
-  },
-
+const LINKS = [
+  { href: "#how", label: "How it works" },
+  { href: "#features", label: "Features" },
+  { href: "#privacy", label: "Privacy" },
 ];
 
-const scrollToSection = (id) => {
+export function Logo() {
+  return (
+    <Link to="/" className="flex items-center gap-2.5" aria-label="Card Engine home">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="1" y="6" width="26" height="18" rx="4" fill="var(--primary)" opacity=".28" />
+        <rect x="5" y="9" width="26" height="18" rx="4" fill="var(--primary)" />
+        <rect x="9" y="14" width="6" height="8" rx="1.5" fill="#fff" />
+        <rect x="18" y="15" width="9" height="2" rx="1" fill="#fff" />
+        <rect x="18" y="19" width="6" height="2" rx="1" fill="#fff" opacity=".7" />
+      </svg>
+      <span className="text-lg font-semibold" style={{ fontFamily: "var(--font-display)", color: "var(--heading)" }}>
+        Card Engine
+      </span>
+    </Link>
+  );
+}
 
-  const section =
-    document.getElementById(id);
+export default function Navbar() {
+  const { user } = useAuth();
+  const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
 
-  if (!section) return;
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
-  section.scrollIntoView({
-
-    behavior:"smooth",
-
-    block:"start",
-
-  });
-
-  setOpen(false);
-
-};
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (event) => event.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   return (
-
-    <header className="fixed inset-x-0 top-5 z-50">
-
-      <div
-        className={`mx-auto max-w-7xl transition-all duration-500 ${
-          scrolled
-            ? "scale-[0.98]"
-            : "scale-100"
-        }`}
-      >
-
-        <div
-
-          className={`flex items-center justify-between rounded-full px-7 transition-all duration-500 ${
-            scrolled
-              ? "h-16"
-              : "h-20"
-          }`}
-
-          style={{
-
-            backdropFilter:
-              "blur(22px)",
-
-            WebkitBackdropFilter:
-              "blur(22px)",
-
-            background:
-              "rgba(255,255,255,.58)",
-
-            border:
-              "1px solid rgba(255,255,255,.45)",
-
-            boxShadow:
-              "0 12px 40px rgba(38,37,35,.08)",
-
-          }}
-
-        >
-
-          {/* ========================= */}
-
-          {/* LOGO */}
-
-          {/* ========================= */}
-
-          <Link
-            to="/"
-            className="flex items-center gap-4"
-          >
-
-            <div
-
-              className="flex h-12 w-12 items-center justify-center rounded-2xl text-lg font-extrabold"
-
-              style={{
-
-                background:
-                  "var(--primary)",
-
-                color:"white",
-
-              }}
-
-            >
-
-              CE
-
-            </div>
-
-            <div>
-
-              <h2
-
-                className="text-lg font-bold"
-
-                style={{
-                  color:"var(--heading)",
-                }}
-
-              >
-
-                Card Engine
-
-              </h2>
-
-              <p
-
-                className="text-xs"
-
-                style={{
-                  color:"var(--muted)",
-                }}
-
-              >
-
-                Professional ID Card Generator
-
-              </p>
-
-            </div>
-
-          </Link>
-
-          {/* ========================= */}
-
-          {/* DESKTOP NAV */}
-
-          {/* ========================= */}
-
-          <nav className="hidden items-center gap-3 lg:flex">
-
-  {navItems.map((item)=>(
-
-    <button
-
-      key={item.id}
-
-      onClick={()=>
-        scrollToSection(item.id)
-      }
-
-      className="rounded-full px-5 py-2 text-sm font-medium transition-all duration-300"
-
+    <header
+      className="sticky top-0 z-50 w-full"
       style={{
-
-        background:
-
-          activeSection===item.id
-
-          ? "rgba(89,99,87,.12)"
-
-          : "transparent",
-
-        color:
-
-          activeSection===item.id
-
-          ? "var(--heading)"
-
-          : "var(--muted)",
-
+        background: scrolled || open ? "var(--surface)" : "transparent",
+        borderBottom: `1px solid ${scrolled || open ? "var(--border)" : "transparent"}`,
+        transition: "background-color var(--motion-200) var(--ease-out), border-color var(--motion-200) var(--ease-out)",
       }}
-
     >
+      <nav className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-6 px-5 sm:px-8" aria-label="Main">
+        <Logo />
 
-      {item.label}
+        <ul className="hidden items-center gap-1 md:flex">
+          {LINKS.map((link) => (
+            <li key={link.href}>
+              <a href={link.href} className="nav-link">
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
 
-    </button>
-
-  ))}
-
-</nav>
-
-          {/* ========================= */}
-
-          {/* BUTTONS */}
-
-          {/* ========================= */}
-
-          <div className="hidden items-center gap-3 lg:flex">
-
-            {user ? (
-<Link to="/dashboard" className="rounded-full px-6 py-3 font-medium transition" style={{ background: "var(--primary)", color: "white", boxShadow: "var(--shadow-md)" }}>Open dashboard</Link>
-) : (
-<>
-<Link
-
-              to="/login"
-
-              className="rounded-full px-6 py-3 font-medium transition"
-
-              style={{
-
-                border:
-                  "1px solid var(--border)",
-
-                color:
-                  "var(--heading)",
-
-                background:
-                  "rgba(255,255,255,.35)",
-
-              }}
-
-            >
-
-              Login
-
+        <div className="hidden items-center gap-2 md:flex">
+          {user ? (
+            <Link to="/dashboard" className="btn btn-primary">
+              Open dashboard
             </Link>
-
-            <Link
-
-              to="/register"
-
-              className="rounded-full px-6 py-3 font-medium text-white transition"
-
-              style={{
-
-                background:
-                  "var(--primary)",
-
-                boxShadow:
-                  "var(--shadow-md)",
-                  color:"white",
-
-              }}
-
-            >
-
-              Register
-
-            </Link>
-</>
-)}
-
-          </div>
-
-          {/* ========================= */}
-
-          {/* MOBILE */}
-
-          {/* ========================= */}
-
-          <button
-
-            onClick={()=>
-              setOpen(!open)
-            }
-
-            className="lg:hidden"
-
-          >
-
-            {
-
-              open
-
-              ?
-
-              <X
-                size={24}
-              />
-
-              :
-
-              <Menu
-                size={24}
-              />
-
-            }
-
-          </button>
-
+          ) : (
+            <>
+              <Link to="/login" className="btn btn-quiet">
+                Log in
+              </Link>
+              <Link to="/register" className="btn btn-primary">
+                Create free account
+              </Link>
+            </>
+          )}
         </div>
 
-      </div>
+        <button
+          type="button"
+          className="flex h-11 w-11 items-center justify-center rounded-lg md:hidden"
+          style={{ color: "var(--heading)" }}
+          aria-expanded={open}
+          aria-controls="mobile-menu"
+          aria-label={open ? "Close menu" : "Open menu"}
+          onClick={() => setOpen((value) => !value)}
+        >
+          {open ? <X size={22} /> : <Menu size={22} />}
+        </button>
+      </nav>
+
       {open && (
-
-  <div
-
-    className="mx-auto mt-4 max-w-7xl lg:hidden"
-
-  >
-
-    <div
-
-      className="rounded-3xl p-6"
-
-      style={{
-
-        backdropFilter:"blur(22px)",
-
-        background:"rgba(255,255,255,.72)",
-
-        border:"1px solid rgba(255,255,255,.45)",
-
-        boxShadow:"var(--shadow-lg)",
-
-      }}
-
-    >
-
-      <div className="space-y-3">
-
-        {navItems.map((item)=>(
-
-          <button
-
-            key={item.id}
-
-            onClick={()=>
-              scrollToSection(item.id)
-            }
-
-            className="w-full rounded-xl px-5 py-4 text-left transition"
-
-            style={{
-
-              background:
-
-                activeSection===item.id
-
-                ? "rgba(89,99,87,.10)"
-
-                : "transparent",
-
-            }}
-
-          >
-
-            {item.label}
-
-          </button>
-
-        ))}
-
-      </div>
-
-      <div className="mt-6 flex gap-3">
-
-        {user ? (
-<Link to="/dashboard" className="flex-1 rounded-xl py-3 text-center" style={{ background: "var(--primary)", color: "white", boxShadow: "var(--shadow-md)" }}>Open dashboard</Link>
-) : (
-<>
-<Link
-
-          to="/login"
-
-          className="flex-1 rounded-xl border py-3 text-center"
-
-          style={{
-
-            borderColor:"var(--border)",
-
-          }}
-
-        >
-
-          Login
-
-        </Link>
-
-        <Link
-
-          to="/register"
-
-          className="flex-1 rounded-xl py-3 text-center text-white"
-
-          style={{
-
-            background:"var(--primary)",
-
-          }}
-
-        >
-
-          Register
-
-        </Link>
-</>
-)}
-
-      </div>
-
-    </div>
-
-  </div>
-
-)}
-
+        <div id="mobile-menu" className="px-5 pb-5 md:hidden" style={{ background: "var(--surface)" }}>
+          <ul className="flex flex-col">
+            {LINKS.map((link) => (
+              <li key={link.href} style={{ borderBottom: "1px solid var(--border)" }}>
+                <a
+                  href={link.href}
+                  onClick={() => setOpen(false)}
+                  className="flex min-h-12 items-center text-base"
+                  style={{ color: "var(--heading)" }}
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 flex gap-2">
+            {user ? (
+              <Link to="/dashboard" className="btn btn-primary flex-1">
+                Open dashboard
+              </Link>
+            ) : (
+              <>
+                <Link to="/login" className="btn btn-outline flex-1">
+                  Log in
+                </Link>
+                <Link to="/register" className="btn btn-primary flex-1">
+                  Create free account
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </header>
-
   );
-
 }

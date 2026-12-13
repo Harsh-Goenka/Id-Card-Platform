@@ -1,575 +1,216 @@
-import {
-  ArrowRight,
-  CheckCircle2,
-  Download,
-  FileSpreadsheet,
-  ImageIcon,
-  Layers3,
-  PlayCircle,
-} from "lucide-react";
-
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { Pause, Play } from "lucide-react";
+
 import { useAuth } from "../../context/AuthContext";
+import { SAMPLE_ROWS } from "./cardTextures";
+import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
+
+const HeroCard3D = lazy(() => import("./HeroCard3D"));
+
+const ROW_MS = 3600;
 
 export default function HeroSection() {
-
   const { user } = useAuth();
+  const reducedMotion = usePrefersReducedMotion();
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [ready, setReady] = useState(false);
+  const sectionRef = useRef(null);
+  const copyRef = useRef(null);
+  const spreadRef = useRef(0);
+  const onReady = useCallback(() => setReady(true), []);
 
-  const features = [
-    {
-      icon: FileSpreadsheet,
-      label: "Excel Import",
-    },
-    {
-      icon: ImageIcon,
-      label: "Photo Mapping",
-    },
-    {
-      icon: Layers3,
-      label: "Visual Editor",
-    },
-    {
-      icon: Download,
-      label: "PDF & ZIP",
-    },
-  ];
+  // Move to the next row on a timer, like the generator working down the sheet.
+  useEffect(() => {
+    if (paused || reducedMotion) return undefined;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        setIndex((value) => (value + 1) % SAMPLE_ROWS.length);
+      }
+    }, ROW_MS);
+    return () => clearInterval(timer);
+  }, [paused, reducedMotion]);
+
+  // Scroll progress through the hero fans the deck out and eases the copy back.
+  useEffect(() => {
+    if (reducedMotion) return undefined;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const section = sectionRef.current;
+      if (!section) return;
+      const rect = section.getBoundingClientRect();
+      const travel = Math.max(1, rect.height - window.innerHeight);
+      const progress = Math.min(1, Math.max(0, -rect.top / travel));
+      spreadRef.current = progress;
+      if (copyRef.current) {
+        copyRef.current.style.transform = `translate3d(0, ${progress * -56}px, 0)`;
+        copyRef.current.style.opacity = String(1 - progress * 0.35);
+      }
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [reducedMotion]);
+
+  const row = SAMPLE_ROWS[index];
 
   return (
+    <section
+      ref={sectionRef}
+      className={reducedMotion ? "relative" : "relative lg:h-[170vh]"}
+      aria-labelledby="hero-title"
+    >
+      <div className={reducedMotion ? "" : "lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)]"}>
+        <div className="page grid h-full items-center gap-12 pb-16 pt-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-8 lg:py-0">
+          <div ref={copyRef}>
+            <p className="reveal mb-6 text-[0.9375rem]" style={{ color: "var(--muted)" }}>
+              ID cards from a spreadsheet, for schools, colleges and offices
+            </p>
 
-    <section id="home" className="relative overflow-hidden">
-
-      {/* Background Glow */}
-
-      <div className="absolute inset-0 pointer-events-none">
-
-        <div
-          className="absolute -top-56 -left-52 h-[500px] w-[500px] rounded-full blur-[130px]"
-          style={{
-            background: "rgba(198,185,167,.18)",
-          }}
-        />
-
-        <div
-          className="absolute right-0 top-40 h-[420px] w-[420px] rounded-full blur-[140px]"
-          style={{
-            background: "rgba(89,99,87,.10)",
-          }}
-        />
-
-      </div>
-
-      <div className="relative mx-auto flex min-h-screen max-w-7xl items-center px-6 py-28">
-
-        <div className="grid w-full items-center gap-24 lg:grid-cols-2">
-
-          {/* LEFT */}
-
-          <div>
-
-            {/* Badge */}
-
-            <div
-              className="inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-medium"
-              style={{
-                background: "rgba(198,185,167,.25)",
-                border: "1px solid var(--border)",
-                color: "var(--heading)",
-              }}
-            >
-
-              <CheckCircle2
-                size={16}
-                color="var(--primary)"
-              />
-
-              Professional Bulk ID Card Generation Platform
-
-            </div>
-
-            {/* Heading */}
-
-            <h1
-              className="mt-8 text-[2.6rem] font-extrabold leading-[1.05] sm:text-6xl lg:text-7xl"
-              style={{
-                color: "var(--heading)",
-              }}
-            >
-
-              Design Once.
-
-              <br />
-
-              Generate
-
-              <span
-                style={{
-                  color: "var(--primary)",
-                }}
-              >
-
-                {" "}Thousands
-
+            <h1 id="hero-title" className="display">
+              <span className="reveal-line">
+                <span style={{ animationDelay: "80ms" }}>Bulk ID cards,</span>
               </span>
-
-              <br />
-
-              of ID Cards.
-
+              <span className="reveal-line">
+                <span style={{ animationDelay: "170ms" }}>designed once,</span>
+              </span>
+              <span className="reveal-line">
+                <span style={{ animationDelay: "260ms" }}>printed in minutes.</span>
+              </span>
             </h1>
 
-            {/* Description */}
-
-            <p
-              className="mt-8 max-w-xl text-lg leading-9"
-              style={{
-                color: "var(--text)",
-              }}
-            >
-
-              Card Engine automates the complete ID card
-              generation workflow — import Excel data,
-              automatically map photographs, visually design
-              layouts, and export thousands of print-ready
-              cards within seconds.
-
+            <p className="reveal lede mt-7" style={{ animationDelay: "400ms" }}>
+              Card Engine turns your Excel sheet and student or staff photos into finished ID cards. Design the
+              card once and it fills in every name, photo, ID number and QR code, ready to print.
             </p>
 
-            {/* Buttons */}
+            <div className="reveal mt-9 flex flex-wrap gap-3" style={{ animationDelay: "480ms" }}>
+              {user ? (
+                <Link to="/dashboard" className="btn btn-primary btn-lg">
+                  Open the live demo
+                </Link>
+              ) : (
+                <>
+                  <Link to="/register" className="btn btn-primary btn-lg">
+                    Create free account
+                  </Link>
+                  <Link to="/login" className="btn btn-outline btn-lg">
+                    Log in to try the demo
+                  </Link>
+                </>
+              )}
+            </div>
+            <p className="reveal mt-4 text-sm" style={{ color: "var(--muted)", animationDelay: "540ms" }}>
+              Every account comes with a ready-made demo of 24 students.
+            </p>
+          </div>
 
-            <div className="mt-12 flex flex-wrap gap-5">
+          <div className="reveal relative pb-4" style={{ animationDelay: "200ms" }}>
+            <div className="relative mx-auto aspect-[1.12] w-full max-w-[700px]">
+              <span className="crop tl" aria-hidden="true" />
+              <span className="crop tr" aria-hidden="true" />
+              <span className="crop bl" aria-hidden="true" />
+              <span className="crop br" aria-hidden="true" />
 
-              <Link
-                to={user ? "/dashboard" : "/login"}
-                className="inline-flex items-center gap-2 rounded-xl px-8 py-4 text-white transition-all duration-300 hover:-translate-y-1"
-                style={{
-                  background: "var(--primary)",
-                  boxShadow: "var(--shadow-md)",
-                  color: "white",
-                }}
+              <div
+                className="absolute inset-4"
+                style={{ opacity: ready ? 1 : 0, transition: "opacity var(--motion-300) var(--ease-out)" }}
               >
+                <Suspense fallback={null}>
+                  <HeroCard3D index={index} spreadRef={spreadRef} reducedMotion={reducedMotion} onReady={onReady} />
+                </Suspense>
+              </div>
 
-                <PlayCircle size={18} />
+              <p className="sr-only" aria-live="polite">
+                Showing the card for {row.name}, row {index + 1}.
+              </p>
 
-                {user ? "Open the live demo" : "Sign in to try the demo"}
-
-              </Link>
-
-              {!user && (<Link
-                to="/register"
-                className="inline-flex items-center gap-2 rounded-xl px-8 py-4 transition-all duration-300 hover:-translate-y-1"
-                style={{
-                  background: "var(--surface)",
-                  border: "1px solid var(--border)",
-                  color: "var(--heading)",
-                  boxShadow: "var(--shadow-sm)",
-                }}
-              >
-
-                Create Account
-
-                <ArrowRight size={18} />
-
-              </Link>)}
-
+              {!reducedMotion && (
+                <button
+                  type="button"
+                  onClick={() => setPaused((value) => !value)}
+                  className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full"
+                  style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--heading)" }}
+                  aria-label={paused ? "Play the card animation" : "Pause the card animation"}
+                >
+                  {paused ? <Play size={16} /> : <Pause size={16} />}
+                </button>
+              )}
             </div>
 
-            <p
-              className="mt-4 text-sm"
-              style={{
-                color: "var(--muted)",
-              }}
-            >
-              {user
-                ? "Your dashboard has a live demo with 24 students, ready to generate."
-                : "Every account includes a live demo with 24 students. Sign in and press Generate."}
-            </p>
-
-            {/* Feature Chips */}
-
-            <div className="mt-14 flex flex-wrap gap-4">
-
-              {features.map((feature) => {
-
-                const Icon = feature.icon;
-
-                return (
-
-                  <div
-                    key={feature.label}
-                    className="flex items-center gap-3 rounded-full px-5 py-3 transition-all duration-300 hover:-translate-y-1"
-                    style={{
-                      background: "var(--surface)",
-                      border: "1px solid var(--border)",
-                      boxShadow: "var(--shadow-sm)",
-                    }}
-                  >
-
-                    <Icon
-                      size={18}
-                      color="var(--primary)"
-                    />
-
-                    <span
-                      className="text-sm font-medium"
-                      style={{
-                        color: "var(--heading)",
-                      }}
-                    >
-
-                      {feature.label}
-
-                    </span>
-
-                  </div>
-
-                );
-
-              })}
-
-            </div>
-
+            <SampleSheet index={index} onPick={setIndex} />
           </div>
-
-          {/* RIGHT PANEL */}
-
-<div className="relative hidden lg:block">
-
-  {/* Floating Background Card */}
-
-  <div
-    className="absolute -left-10 top-10 h-72 w-72 rounded-full blur-[90px]"
-    style={{
-      background: "rgba(198,185,167,.22)",
-    }}
-  />
-
-  <div
-    className="relative overflow-hidden rounded-[26px]"
-    style={{
-      background: "var(--surface)",
-      border: "1px solid var(--border)",
-      boxShadow: "var(--shadow-lg)",
-    }}
-  >
-
-    {/* Window Header */}
-
-    <div
-      className="flex items-center justify-between border-b px-6 py-4"
-      style={{
-        borderColor: "var(--border)",
-      }}
-    >
-
-      <div className="flex items-center gap-3">
-
-        <div className="flex gap-2">
-
-          <div
-            className="h-3 w-3 rounded-full"
-            style={{
-              background: "#d4b8b8",
-            }}
-          />
-
-          <div
-            className="h-3 w-3 rounded-full"
-            style={{
-              background: "#d8c9a8",
-            }}
-          />
-
-          <div
-            className="h-3 w-3 rounded-full"
-            style={{
-              background: "#9CAF88",
-            }}
-          />
-
         </div>
-
-        <span
-          className="ml-3 text-sm font-semibold"
-          style={{
-            color: "var(--muted)",
-          }}
-        >
-
-          Card Engine
-
-        </span>
-
       </div>
-
-      <div
-        className="rounded-full px-3 py-1 text-xs font-medium"
-        style={{
-          background: "rgba(89,99,87,.08)",
-          color: "var(--primary)",
-        }}
-      >
-
-        Project
-
-      </div>
-
-    </div>
-
-    {/* Body */}
-
-    <div className="grid grid-cols-[90px_1fr_180px]">
-
-      {/* Sidebar */}
-
-      <div
-        className="border-r p-4"
-        style={{
-          borderColor: "var(--border)",
-          background: "var(--surface-2)",
-        }}
-      >
-
-        {[1,2,3,4,5].map(item=>(
-
-          <div
-            key={item}
-            className="mb-4 h-12 rounded-xl"
-            style={{
-              background:"rgba(89,99,87,.08)",
-            }}
-          />
-
-        ))}
-
-      </div>
-
-      {/* Canvas */}
-
-      <div
-        className="relative p-8"
-        style={{
-          background:"#FDFCFB",
-        }}
-      >
-
-        <div
-          className="mx-auto aspect-[1/1.4] w-[260px] rounded-xl"
-          style={{
-            background:"white",
-            border:"1px solid var(--border)",
-            boxShadow:"var(--shadow-md)",
-          }}
-        >
-
-          {/* Photo */}
-
-          <div
-            className="mx-auto mt-7 h-28 w-24 rounded-lg"
-            style={{
-              background:"rgba(89,99,87,.08)",
-            }}
-          />
-
-          {/* Text */}
-
-          <div className="mt-7 space-y-3 px-7">
-
-            <div
-              className="h-3 rounded"
-              style={{
-                background:"rgba(89,99,87,.10)",
-              }}
-            />
-
-            <div
-              className="h-3 w-3/4 rounded"
-              style={{
-                background:"rgba(89,99,87,.10)",
-              }}
-            />
-
-            <div
-              className="h-3 w-2/3 rounded"
-              style={{
-                background:"rgba(89,99,87,.10)",
-              }}
-            />
-
-            <div
-              className="h-3 w-4/5 rounded"
-              style={{
-                background:"rgba(89,99,87,.10)",
-              }}
-            />
-
-          </div>
-
-          {/* Selection */}
-
-          <div
-            className="mx-auto mt-8 h-12 w-44 rounded-lg border-2 border-dashed"
-            style={{
-              borderColor:"var(--primary)",
-            }}
-          />
-
-        </div>
-
-      </div>
-
-      {/* Properties */}
-
-      <div
-        className="border-l p-5"
-        style={{
-          borderColor:"var(--border)",
-          background:"var(--surface-2)",
-        }}
-      >
-
-        <h3
-          className="mb-5 text-sm font-semibold"
-          style={{
-            color:"var(--heading)",
-          }}
-        >
-
-          Properties
-
-        </h3>
-
-        {[
-          "Binding",
-          "Font",
-          "Size",
-          "Alignment",
-          "Color",
-          "Weight",
-        ].map(label=>(
-
-          <div
-            key={label}
-            className="mb-4"
-          >
-
-            <p
-              className="mb-2 text-xs"
-              style={{
-                color:"var(--muted)",
-              }}
-            >
-
-              {label}
-
-            </p>
-
-            <div
-              className="h-10 rounded-lg"
-              style={{
-                background:"white",
-                border:"1px solid var(--border)",
-              }}
-            />
-
-          </div>
-
-        ))}
-
-      </div>
-
-    </div>
-
-  </div>
-
-  {/* Floating Cards */}
-
-  <div
-    className="absolute -right-6 -top-6 rounded-2xl px-5 py-4"
-    style={{
-      background:"white",
-      border:"1px solid var(--border)",
-      boxShadow:"var(--shadow-md)",
-    }}
-  >
-
-    <p
-      className="text-xs"
-      style={{
-        color:"var(--muted)",
-      }}
-    >
-
-      Records
-
-    </p>
-
-    <h2
-      className="mt-1 text-2xl font-bold"
-      style={{
-        color:"var(--heading)",
-      }}
-    >
-
-      1,248
-
-    </h2>
-
-  </div>
-
-  <div
-    className="absolute -bottom-7 left-12 rounded-2xl px-5 py-4"
-    style={{
-      background:"white",
-      border:"1px solid var(--border)",
-      boxShadow:"var(--shadow-md)",
-    }}
-  >
-
-    <p
-      className="text-xs"
-      style={{
-        color:"var(--muted)",
-      }}
-    >
-
-      Status
-
-    </p>
-
-    <div
-      className="mt-2 flex items-center gap-2"
-    >
-
-      <div
-        className="h-2 w-2 rounded-full"
-        style={{
-          background:"var(--success)",
-        }}
-      />
-
-      <span
-        className="text-sm font-medium"
-        style={{
-          color:"var(--heading)",
-        }}
-      >
-
-        Ready to Generate
-
-      </span>
-
-    </div>
-
-  </div>
-
-</div>
-
-        </div>
-
-      </div>
-
     </section>
-
   );
+}
 
+/** Four rows around the current one, so the sheet stays compact. */
+const visibleRows = (index) => {
+  const start = Math.min(Math.max(0, index - 1), SAMPLE_ROWS.length - 4);
+  return SAMPLE_ROWS.slice(start, start + 4).map((item, offset) => ({ item, rowIndex: start + offset }));
+};
+
+/** The spreadsheet the hero cards come from; the current row is highlighted. */
+function SampleSheet({ index, onPick }) {
+  return (
+    <div
+      className="relative mx-auto -mt-4 w-full max-w-[520px] overflow-hidden rounded-xl text-sm lg:absolute lg:-bottom-6 lg:left-0 lg:mt-0 lg:w-[340px]"
+      style={{ background: "var(--surface)", border: "1px solid var(--border)", boxShadow: "var(--shadow-lg)" }}
+    >
+      <div
+        className="flex items-center justify-between px-4 py-2.5"
+        style={{ color: "var(--muted)" }}
+      >
+        <span className="font-medium" style={{ color: "var(--heading)" }}>
+          students.xlsx
+        </span>
+        <span className="text-xs tabular-nums">Row {index + 1} of 1,000</span>
+      </div>
+      <table className="w-full border-collapse text-left">
+        <caption className="sr-only">Sample spreadsheet rows. Choose a row to see its card.</caption>
+        <tbody>
+          {visibleRows(index).map(({ item, rowIndex }) => {
+            const active = rowIndex === index;
+            return (
+              <tr
+                key={item.id}
+                className="sheet-row"
+                style={{
+                  background: active ? "var(--primary)" : "transparent",
+                  color: active ? "#fff" : "var(--text)",
+                  borderTop: "1px solid var(--border)",
+                }}
+              >
+                <td className="p-0">
+                  <button
+                    type="button"
+                    onClick={() => onPick(rowIndex)}
+                    aria-pressed={active}
+                    className="flex min-h-11 w-full items-center gap-4 px-4 text-left"
+                  >
+                    <span className="w-[5.5rem] shrink-0 tabular-nums" style={{ opacity: 0.75 }}>
+                      {item.id}
+                    </span>
+                    <span className="truncate font-medium">{item.name}</span>
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
 }
