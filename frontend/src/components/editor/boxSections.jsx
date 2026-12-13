@@ -322,7 +322,7 @@ export function PhotoFrameSection({ object, card, unit, set }) {
         </button>
       )}
 
-      {shape === "rect" && (
+      {shape !== "ellipse" && shape !== "shield" && (
         <div className="mt-4">
           <div className="grid grid-cols-2 gap-3">
             <NumberField
@@ -352,18 +352,20 @@ export function PhotoFrameSection({ object, card, unit, set }) {
                   onClick={() => set({ cornerRadius: Math.ceil(radiusMax), roundCorners: undefined })}
                   className="secondary-btn min-h-10 rounded-xl text-xs font-semibold"
                   style={{ color: "var(--heading)" }}
-                  title="Fully rounded ends"
+                  title={shape === "rect" ? "A square box becomes a circle" : "Round the corners fully"}
                 >
-                  Pill
+                  Round
                 </button>
               </div>
             </div>
           </div>
-          <CornerPicker
-            value={object.roundCorners}
-            disabled={!object.cornerRadius}
-            onChange={(roundCorners) => set({ roundCorners })}
-          />
+          {shape === "rect" && (
+            <CornerPicker
+              value={object.roundCorners}
+              disabled={!object.cornerRadius}
+              onChange={(roundCorners) => set({ roundCorners })}
+            />
+          )}
         </div>
       )}
 

@@ -55,9 +55,7 @@ export const resolveText = (object, record) => {
   }
 
   return text.replace(/\{([^{}]+)\}/g, (match, column) =>
-    Object.prototype.hasOwnProperty.call(record, column)
-      ? cellText(record, column)
-      : match
+    Object.prototype.hasOwnProperty.call(record, column) ? cellText(record, column) : match,
   );
 };
 
@@ -158,15 +156,11 @@ const fitFontSize = (ctx, object, text) => {
 
 /** Font size and lines a text box will draw, given the text. */
 export const layoutText = (ctx, object, text) => {
-  const fontSize =
-    object.textMode === "fit" ? fitFontSize(ctx, object, text) : object.fontSize;
+  const fontSize = object.textMode === "fit" ? fitFontSize(ctx, object, text) : object.fontSize;
 
   ctx.font = fontString(object, fontSize);
 
-  const lines =
-    object.textMode === "wrap"
-      ? wrapLines(ctx, text, object.width)
-      : text.split("\n");
+  const lines = object.textMode === "wrap" ? wrapLines(ctx, text, object.width) : text.split("\n");
 
   return { fontSize, lines };
 };
@@ -178,7 +172,10 @@ export const withAlpha = (hex, alpha) => {
   let value = String(hex || "#000000").replace("#", "");
 
   if (value.length === 3) {
-    value = value.split("").map((char) => char + char).join("");
+    value = value
+      .split("")
+      .map((char) => char + char)
+      .join("");
   }
 
   const number = parseInt(value.slice(0, 6), 16) || 0;
@@ -210,7 +207,7 @@ const roundedRect = (ctx, x, y, width, height, radius, corners) => {
   }
 
   const [tl, tr, br, bl] = [0, 1, 2, 3].map((index) =>
-    !Array.isArray(corners) || corners[index] !== false ? r : 0
+    !Array.isArray(corners) || corners[index] !== false ? r : 0,
   );
 
   // arcTo with a radius of 0 draws a square corner.
@@ -266,7 +263,7 @@ const effectPad = (object) =>
     object.shadow
       ? (object.shadowBlur || 0) * 1.5 +
           Math.max(Math.abs(object.shadowOffsetX || 0), Math.abs(object.shadowOffsetY || 0))
-      : 0
+      : 0,
   );
 
 export const drawText = (ctx, object, text) => {
@@ -380,7 +377,7 @@ export const drawText = (ctx, object, text) => {
         const pad = effectPad(object);
         const layer = createLayer(
           Math.ceil((object.width + pad * 2) * scale),
-          Math.ceil((mirrorY + pad * 2) * scale)
+          Math.ceil((mirrorY + pad * 2) * scale),
         );
 
         if (layer) {
@@ -408,7 +405,7 @@ export const drawText = (ctx, object, text) => {
 
       paintAll(ctx, scale);
     },
-    { pad: effectPad(object), extraBottom: reflectionExtra }
+    { pad: effectPad(object), extraBottom: reflectionExtra },
   );
 };
 
@@ -459,15 +456,50 @@ const polygonPoints = (width, height, sides, rotation = 0) =>
     return [width / 2 + (Math.cos(angle) * width) / 2, height / 2 + (Math.sin(angle) * height) / 2];
   });
 
-const tracePoints = (ctx, points) => {
+/** Traces a closed polygon, rounding each corner by up to `radius`. */
+const tracePoints = (ctx, points, radius = 0) => {
   ctx.beginPath();
-  points.forEach(([x, y], index) => (index ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+
+  if (!(radius > 0)) {
+    points.forEach(([x, y], index) => (index ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    return;
+  }
+
+  const count = points.length;
+  const at = (index) => points[(index + count) % count];
+  // Start halfway along the last side so every corner is drawn with arcTo.
+  const [lx, ly] = at(-1);
+  const [fx, fy] = at(0);
+  ctx.moveTo((lx + fx) / 2, (ly + fy) / 2);
+
+  for (let index = 0; index < count; index += 1) {
+    const [px, py] = at(index - 1);
+    const [cx, cy] = at(index);
+    const [nx, ny] = at(index + 1);
+    // Never round more than the shorter neighbouring half-side allows.
+    const limit = Math.min(Math.hypot(cx - px, cy - py), Math.hypot(nx - cx, ny - cy)) / 2;
+    const angle = Math.acos(
+      Math.max(
+        -1,
+        Math.min(
+          1,
+          ((px - cx) * (nx - cx) + (py - cy) * (ny - cy)) /
+            (Math.hypot(px - cx, py - cy) * Math.hypot(nx - cx, ny - cy) || 1),
+        ),
+      ),
+    );
+    const fit = limit * Math.tan(angle / 2);
+    ctx.arcTo(cx, cy, nx, ny, Math.max(0, Math.min(radius, fit)));
+  }
+
   ctx.closePath();
 };
 
 /** Traces the photo box's outline (its shape) as the current path. */
 export const tracePhotoShape = (ctx, object) => {
   const { width: w, height: h } = object;
+  const radius = object.cornerRadius || 0;
 
   switch (object.shape) {
     case "ellipse":
@@ -476,14 +508,18 @@ export const tracePhotoShape = (ctx, object) => {
       return;
     case "hexagon":
       // Flat sides left and right, points top and bottom: suits portraits.
-      return tracePoints(ctx, [
-        [w / 2, 0],
-        [w, h * 0.25],
-        [w, h * 0.75],
-        [w / 2, h],
-        [0, h * 0.75],
-        [0, h * 0.25],
-      ]);
+      return tracePoints(
+        ctx,
+        [
+          [w / 2, 0],
+          [w, h * 0.25],
+          [w, h * 0.75],
+          [w / 2, h],
+          [0, h * 0.75],
+          [0, h * 0.25],
+        ],
+        radius,
+      );
     case "pentagon": {
       // Stretch so the pentagon touches all four sides of the box.
       const points = polygonPoints(1, 1, 5);
@@ -493,47 +529,61 @@ export const tracePhotoShape = (ctx, object) => {
       const maxX = Math.max(...points.map(([x]) => x));
       return tracePoints(
         ctx,
-        points.map(([x, y]) => [((x - minX) / (maxX - minX)) * w, ((y - minY) / (maxY - minY)) * h])
+        points.map(([x, y]) => [((x - minX) / (maxX - minX)) * w, ((y - minY) / (maxY - minY)) * h]),
+        radius,
       );
     }
     case "octagon": {
       const cut = 0.29;
-      return tracePoints(ctx, [
-        [w * cut, 0],
-        [w * (1 - cut), 0],
-        [w, h * cut],
-        [w, h * (1 - cut)],
-        [w * (1 - cut), h],
-        [w * cut, h],
-        [0, h * (1 - cut)],
-        [0, h * cut],
-      ]);
+      return tracePoints(
+        ctx,
+        [
+          [w * cut, 0],
+          [w * (1 - cut), 0],
+          [w, h * cut],
+          [w, h * (1 - cut)],
+          [w * (1 - cut), h],
+          [w * cut, h],
+          [0, h * (1 - cut)],
+          [0, h * cut],
+        ],
+        radius,
+      );
     }
     case "diamond":
-      return tracePoints(ctx, [
-        [w / 2, 0],
-        [w, h / 2],
-        [w / 2, h],
-        [0, h / 2],
-      ]);
+      return tracePoints(
+        ctx,
+        [
+          [w / 2, 0],
+          [w, h / 2],
+          [w / 2, h],
+          [0, h / 2],
+        ],
+        radius,
+      );
     case "triangle":
-      return tracePoints(ctx, [
-        [w / 2, 0],
-        [w, h],
-        [0, h],
-      ]);
+      return tracePoints(
+        ctx,
+        [
+          [w / 2, 0],
+          [w, h],
+          [0, h],
+        ],
+        radius,
+      );
     case "star": {
       const points = [];
       for (let index = 0; index < 10; index += 1) {
         const angle = -Math.PI / 2 + (index * Math.PI) / 5;
-        const radius = index % 2 === 0 ? 0.5 : 0.21;
-        points.push([0.5 + Math.cos(angle) * radius, 0.5 + Math.sin(angle) * radius]);
+        const reach = index % 2 === 0 ? 0.5 : 0.21;
+        points.push([0.5 + Math.cos(angle) * reach, 0.5 + Math.sin(angle) * reach]);
       }
       const minY = Math.min(...points.map(([, y]) => y));
       const maxY = Math.max(...points.map(([, y]) => y));
       return tracePoints(
         ctx,
-        points.map(([x, y]) => [x * w, ((y - minY) / (maxY - minY)) * h])
+        points.map(([x, y]) => [x * w, ((y - minY) / (maxY - minY)) * h]),
+        radius,
       );
     }
     case "shield":
@@ -648,8 +698,7 @@ export const BARCODE_FORMATS = [
   },
 ];
 
-const formatInfo = (format) =>
-  BARCODE_FORMATS.find((item) => item.value === format) || BARCODE_FORMATS[0];
+const formatInfo = (format) => BARCODE_FORMATS.find((item) => item.value === format) || BARCODE_FORMATS[0];
 
 const encodings = new Map();
 
@@ -713,11 +762,16 @@ const recorder = () => {
         grow(x, y);
         grow(x + w, y + h);
       });
-      shapes.forEach((polygons) =>
-        polygons.forEach((points) => points.forEach(([x, y]) => grow(x, y)))
-      );
+      shapes.forEach((polygons) => polygons.forEach((points) => points.forEach(([x, y]) => grow(x, y))));
 
-      return { bars, shapes, minX, minY, width: maxX - minX, height: maxY - minY };
+      return {
+        bars,
+        shapes,
+        minX,
+        minY,
+        width: maxX - minX,
+        height: maxY - minY,
+      };
     },
   };
 };
@@ -818,7 +872,7 @@ export const drawBarcode = (ctx, object, value) => {
         areaX + (x - code.minX) * scaleX,
         areaY + (y - code.minY) * scaleY,
         w * scaleX,
-        h * scaleY
+        h * scaleY,
       );
     });
 
