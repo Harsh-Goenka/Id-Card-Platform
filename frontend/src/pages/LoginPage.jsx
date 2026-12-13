@@ -1,3 +1,4 @@
+import ServerWakeHint from "../components/auth/ServerWakeHint";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { login as loginService } from "../services/auth.service";
@@ -500,6 +501,8 @@ export default function LoginPage() {
     }
 
   </motion.button>
+
+  <ServerWakeHint active={loading} />
 
   <AuthDivider />
 

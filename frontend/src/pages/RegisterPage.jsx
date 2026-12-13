@@ -1,3 +1,4 @@
+import ServerWakeHint from "../components/auth/ServerWakeHint";
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -875,6 +876,8 @@ export default function RegisterPage() {
               }
 
             </motion.button>
+
+  <ServerWakeHint active={loading} />
 
             <AuthDivider />
 
