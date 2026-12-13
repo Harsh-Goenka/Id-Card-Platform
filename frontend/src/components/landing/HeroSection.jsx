@@ -5,20 +5,12 @@ import {
   FileSpreadsheet,
   ImageIcon,
   Layers3,
-  Loader2,
   PlayCircle,
 } from "lucide-react";
 
 import { Link } from "react-router-dom";
 
-import useLiveDemo from "../../hooks/useLiveDemo";
-
 export default function HeroSection() {
-
-  const {
-    launch: launchDemo,
-    starting: startingDemo,
-  } = useLiveDemo();
 
   const features = [
     {
@@ -143,11 +135,9 @@ export default function HeroSection() {
 
             <div className="mt-12 flex flex-wrap gap-5">
 
-              <button
-                type="button"
-                onClick={launchDemo}
-                disabled={startingDemo}
-                className="inline-flex items-center gap-2 rounded-xl px-8 py-4 text-white transition-all duration-300 hover:-translate-y-1 disabled:cursor-wait disabled:opacity-80 disabled:hover:translate-y-0"
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-2 rounded-xl px-8 py-4 text-white transition-all duration-300 hover:-translate-y-1"
                 style={{
                   background: "var(--primary)",
                   boxShadow: "var(--shadow-md)",
@@ -155,18 +145,14 @@ export default function HeroSection() {
                 }}
               >
 
-                {startingDemo ? (
-                  <Loader2 size={18} className="animate-spin" />
-                ) : (
-                  <PlayCircle size={18} />
-                )}
+                <PlayCircle size={18} />
 
-                {startingDemo ? "Preparing demo..." : "Try Live Demo"}
+                Sign in to try the demo
 
-              </button>
+              </Link>
 
               <Link
-                to="/login"
+                to="/register"
                 className="inline-flex items-center gap-2 rounded-xl px-8 py-4 transition-all duration-300 hover:-translate-y-1"
                 style={{
                   background: "var(--surface)",
@@ -176,7 +162,7 @@ export default function HeroSection() {
                 }}
               >
 
-                Login
+                Create Account
 
                 <ArrowRight size={18} />
 
@@ -190,7 +176,7 @@ export default function HeroSection() {
                 color: "var(--muted)",
               }}
             >
-              No sign-up needed. Opens a sample project with 24 students, ready to generate.
+              Every account includes a ready-made sample project with 24 students. Sign in and press Generate.
             </p>
 
             {/* Feature Chips */}

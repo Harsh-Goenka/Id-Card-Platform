@@ -83,14 +83,6 @@ export const deleteProject =
     return response.data;
 
 };
-export const createSampleProject =
-  async () => {
-    const response =
-      await api.post(
-        "/projects/sample"
-      );
-    return response.data;
-};
 
 // Last-chance save while the tab is closing or reloading. Uses fetch
 // with keepalive so the request outlives the page (axios can't do this).

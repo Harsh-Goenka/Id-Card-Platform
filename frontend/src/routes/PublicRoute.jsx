@@ -16,8 +16,7 @@ export default function PublicRoute({
 
   }
 
-  // Guests from "Try live demo" can still sign in or create an account.
-  if (user && !user.isDemo) {
+  if (user) {
 
     return (
       <Navigate

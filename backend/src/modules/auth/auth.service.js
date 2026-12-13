@@ -312,9 +312,12 @@ export const refreshAccessToken =
 export const logoutUser =
 async (userId) => {
 
+  // Sample projects use bundled files, not the user's uploads, so they
+  // keep their data and stay ready to generate.
   const projects =
     await Project.find({
       owner: userId,
+      isSample: { $ne: true },
     });
 
   for (const project of projects) {

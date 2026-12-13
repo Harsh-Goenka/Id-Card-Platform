@@ -2,6 +2,7 @@ import asyncHandler from "../../utils/asyncHandler.js";
 import ApiResponse from "../../utils/apiResponse.js";
 
 import { createProjectSchema } from "./project.validation.js";
+import { ensureSampleProject } from "../demo/demo.service.js";
 
 import {
   createProject,
@@ -38,6 +39,13 @@ export const create =
 
 export const getAll =
   asyncHandler(async (req, res) => {
+
+    // Every account starts with a ready-to-generate sample project.
+    // A failure here shouldn't stop the dashboard from loading.
+    await ensureSampleProject(
+      req.user
+    ).catch(() => {});
+
 
     const projects =
       await getProjects(

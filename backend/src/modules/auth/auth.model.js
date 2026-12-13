@@ -57,11 +57,10 @@ const userSchema = new mongoose.Schema(
       default: null,
     },
 
-    // Temporary guest accounts created by "Try live demo".
-    isDemo: {
+    // Set once the account has been given its sample project.
+    sampleProvisioned: {
       type: Boolean,
       default: false,
-      index: true,
     },
   },
   {

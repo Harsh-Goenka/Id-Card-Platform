@@ -20,24 +20,9 @@ import {
 
 } from "../../middleware/auth.middleware.js";
 
-import {
-
-  addSampleProject,
-
-} from "../demo/demo.controller.js";
-
 const router =
   express.Router();
 
-router.post(
-
-  "/sample",
-
-  protect,
-
-  addSampleProject
-
-);
 
 router
 

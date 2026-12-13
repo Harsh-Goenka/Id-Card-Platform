@@ -64,21 +64,6 @@ export const getMe =
     return response.data;
 
 };
-// Starts a guest session with a ready-to-generate sample project.
-export const startDemo =
-  async () => {
-    const response =
-      await api.post(
-        "/auth/demo"
-      );
-
-    localStorage.setItem(
-      "accessToken",
-      response.data.data.accessToken
-    );
-
-    return response.data;
-};
 
 // Exchanges a Google ID token for a Card Engine session.
 export const googleLogin =
