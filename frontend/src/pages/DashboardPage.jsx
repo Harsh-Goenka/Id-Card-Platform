@@ -175,7 +175,7 @@ const activeProjects =
 const draftProjects =
   totalProjects - activeProjects;
 
-const defaultCardSize = "54 x 86 mm";
+const defaultCardSize = "87 × 55 mm";
   if (loading) {
 
     return (

@@ -43,6 +43,11 @@ const objectSchema = new mongoose.Schema(
     borderColor: { type: String, default: "#FFFFFF" },
     cornerRadius: { type: Number, default: 0 },
     roundCorners: { type: [Boolean], default: undefined },
+    shape: { type: String, default: "rect" },
+    extraBorders: {
+      type: [{ _id: false, width: Number, color: String }],
+      default: undefined,
+    },
 
     // Barcode
     format: { type: String, default: "qrcode" },

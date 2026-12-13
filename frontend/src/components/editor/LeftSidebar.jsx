@@ -10,9 +10,11 @@ import {
   ShieldCheck,
   Type,
   UserSquare2,
+  Wand2,
 } from "lucide-react";
 
 import SheetPickerDialog from "./SheetPickerDialog";
+import AutoLayoutDialog from "./AutoLayoutDialog";
 import { useEditor } from "../../context/EditorContext";
 import { useProjectAssets } from "../../context/ProjectAssetsContext";
 import {
@@ -113,6 +115,7 @@ export default function LeftSidebar() {
   const [busy, setBusy] = useState({});
   // A workbook with several sheets waits here until the user picks one.
   const [sheetPick, setSheetPick] = useState(null);
+  const [autoOpen, setAutoOpen] = useState(false);
 
   const run = async (key, message, task) => {
     setBusy((previous) => ({ ...previous, [key]: message }));
@@ -216,6 +219,17 @@ export default function LeftSidebar() {
               onClick={() => addObject(createBarcodeObject(cardPixels))}
             />
           </div>
+          <button
+            type="button"
+            disabled={!meta?.excel}
+            onClick={() => setAutoOpen(true)}
+            title={meta?.excel ? "Place the photo, name and details for you" : "Add a spreadsheet first"}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+            style={{ border: "1.5px dashed var(--primary)", color: "var(--primary)", background: "rgba(89,99,87,.05)" }}
+          >
+            <Wand2 size={16} />
+            Auto layout from spreadsheet
+          </button>
           {twoSided && (
             <p className="mt-3 text-xs" style={{ color: "var(--muted)" }}>
               Adding to the{" "}
@@ -320,6 +334,14 @@ export default function LeftSidebar() {
           )}
         </section>
       </div>
+      {autoOpen && (
+        <AutoLayoutDialog
+          onClose={(placed) => {
+            setAutoOpen(false);
+            if (placed) toast.success(`${placed} boxes placed. Drag or edit any of them.`);
+          }}
+        />
+      )}
       {sheetPick && (
         <SheetPickerDialog
           fileName={sheetPick.file.name}

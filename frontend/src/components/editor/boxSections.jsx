@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
-import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, ScanLine, Underline } from "lucide-react";
+import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Plus, ScanLine, Trash2, Underline } from "lucide-react";
 
-import { BARCODE_FORMATS } from "../../lib/render/cardRenderer";
+import { BARCODE_FORMATS, PHOTO_SHAPES } from "../../lib/render/cardRenderer";
 import { BUNDLED_FONTS, SYSTEM_FONTS } from "../../lib/render/fonts";
 import {
   ColorField,
@@ -234,69 +234,199 @@ export function TextEffectsSection({ object, card, unit, set }) {
 
 /* ---------- Photo ---------- */
 
+/** Small outline drawings of each photo shape, for the shape buttons. */
+const SHAPE_ICONS = {
+  rect: <rect x="3" y="2" width="14" height="16" rx="1.5" />,
+  ellipse: <ellipse cx="10" cy="10" rx="7" ry="8" />,
+  hexagon: <path d="M10 2 17 6v8l-7 4-7-4V6Z" />,
+  pentagon: <path d="M10 2 18 8l-3 10H5L2 8Z" />,
+  octagon: <path d="M7 2h6l4 4v8l-4 4H7l-4-4V6Z" />,
+  diamond: <path d="M10 2 18 10l-8 8-8-8Z" />,
+  triangle: <path d="M10 2 18 18H2Z" />,
+  star: <path d="m10 2 2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L10 14.4l-5 2.8 1.2-5.6L2 7.8l5.6-.6Z" />,
+  shield: <path d="M3 2h14v9c0 4-3.5 6-7 7-3.5-1-7-3-7-7Z" />,
+};
+
+const MAX_BORDERS = 3;
+
 export function PhotoFrameSection({ object, card, unit, set }) {
+  const shape = object.shape || "rect";
   const radiusMax = Math.min(object.width, object.height) / 2;
   const fine = unit === "mm" ? { step: 0.1, digits: 1 } : { step: 0.005, digits: 3 };
+  const borders = [
+    { width: object.borderWidth || 0, color: object.borderColor || "#FFFFFF" },
+    ...(Array.isArray(object.extraBorders) ? object.extraBorders : []),
+  ];
+
+  // The first border is stored as borderWidth/borderColor, the rest in extraBorders.
+  const saveBorders = (next) =>
+    set({
+      borderWidth: next[0]?.width || 0,
+      borderColor: next[0]?.color || "#FFFFFF",
+      extraBorders: next.slice(1),
+    });
+
+  const setBorder = (index, changes) =>
+    saveBorders(borders.map((border, i) => (i === index ? { ...border, ...changes } : border)));
+
+  const defaultWidth = fromUnit(unit === "mm" ? 0.5 : 0.02, card);
+  // A colour not already used by another border.
+  const nextColors = ["#C6B9A7", "#596357", "#262523", "#FFFFFF"];
 
   return (
     <Section
-      title="Frame"
-      hint="The photo is trimmed to the rounded corners, and the border is drawn inside the box."
+      title="Shape and borders"
+      hint="The photo is trimmed to the shape. Borders are drawn inside the edge, the first one outermost."
     >
-      <div className="grid grid-cols-2 gap-3">
-        <NumberField
-          label="Border"
-          unit={unit}
-          {...fine}
-          min={0}
-          max={toUnit(radiusMax, card)}
-          value={toUnit(object.borderWidth || 0, card)}
-          onChange={(value) => set({ borderWidth: Math.max(0, fromUnit(value, card)) })}
-        />
-        <ColorField
-          label="Border colour"
-          value={object.borderColor || "#FFFFFF"}
-          onChange={(value) => set({ borderColor: value })}
-        />
-        <NumberField
-          label="Corner radius"
-          unit={unit}
-          {...fine}
-          min={0}
-          max={toUnit(radiusMax, card)}
-          value={toUnit(Math.min(object.cornerRadius || 0, radiusMax), card)}
-          onChange={(value) => set({ cornerRadius: Math.max(0, fromUnit(value, card)) })}
-        />
-        <div>
-          <span className="mb-1 block text-xs font-medium" style={{ color: "var(--heading)" }}>
-            Shape
-          </span>
-          <div className="grid grid-cols-2 gap-1">
+      <span className="mb-1 block text-xs font-medium" style={{ color: "var(--heading)" }}>
+        Shape
+      </span>
+      <div role="radiogroup" aria-label="Photo shape" className="grid grid-cols-5 gap-1">
+        {PHOTO_SHAPES.map((option) => {
+          const active = shape === option.value;
+
+          return (
             <button
+              key={option.value}
               type="button"
-              onClick={() => set({ cornerRadius: 0 })}
-              className="secondary-btn min-h-10 rounded-xl text-xs font-semibold"
-              style={{ color: "var(--heading)" }}
+              role="radio"
+              aria-checked={active}
+              aria-label={option.label}
+              title={option.label}
+              onClick={() => set({ shape: option.value })}
+              className="flex h-10 items-center justify-center rounded-xl transition-colors"
+              style={{
+                background: active ? "var(--primary)" : "white",
+                border: `1px solid ${active ? "var(--primary)" : "var(--border)"}`,
+                color: active ? "white" : "var(--heading)",
+              }}
             >
-              Square
+              <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+                {SHAPE_ICONS[option.value]}
+              </svg>
             </button>
+          );
+        })}
+      </div>
+      {shape === "ellipse" && (
+        <button
+          type="button"
+          onClick={() => {
+            const sizeNow = Math.min(object.width, object.height);
+            set({ width: sizeNow, height: sizeNow });
+          }}
+          className="secondary-btn mt-2 rounded-xl px-3 py-2 text-xs font-semibold"
+          style={{ color: "var(--heading)" }}
+        >
+          Make it a perfect circle
+        </button>
+      )}
+
+      {shape === "rect" && (
+        <div className="mt-4">
+          <div className="grid grid-cols-2 gap-3">
+            <NumberField
+              label="Corner radius"
+              unit={unit}
+              {...fine}
+              min={0}
+              max={toUnit(radiusMax, card)}
+              value={toUnit(Math.min(object.cornerRadius || 0, radiusMax), card)}
+              onChange={(value) => set({ cornerRadius: Math.max(0, fromUnit(value, card)) })}
+            />
+            <div>
+              <span className="mb-1 block text-xs font-medium" style={{ color: "var(--heading)" }}>
+                Quick
+              </span>
+              <div className="grid grid-cols-2 gap-1">
+                <button
+                  type="button"
+                  onClick={() => set({ cornerRadius: 0 })}
+                  className="secondary-btn min-h-10 rounded-xl text-xs font-semibold"
+                  style={{ color: "var(--heading)" }}
+                >
+                  Square
+                </button>
+                <button
+                  type="button"
+                  onClick={() => set({ cornerRadius: Math.ceil(radiusMax), roundCorners: undefined })}
+                  className="secondary-btn min-h-10 rounded-xl text-xs font-semibold"
+                  style={{ color: "var(--heading)" }}
+                  title="Fully rounded ends"
+                >
+                  Pill
+                </button>
+              </div>
+            </div>
+          </div>
+          <CornerPicker
+            value={object.roundCorners}
+            disabled={!object.cornerRadius}
+            onChange={(roundCorners) => set({ roundCorners })}
+          />
+        </div>
+      )}
+
+      <div className="mt-4 space-y-2">
+        <span className="block text-xs font-medium" style={{ color: "var(--heading)" }}>
+          Borders
+        </span>
+        {borders.map((border, index) => (
+          <div key={index} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-end gap-2">
+            <NumberField
+              label={`${index === 0 ? "Outer" : index === 1 ? "Middle" : "Inner"} width`}
+              unit={unit}
+              {...fine}
+              min={0}
+              max={toUnit(radiusMax, card)}
+              value={toUnit(border.width || 0, card)}
+              onChange={(value) => setBorder(index, { width: Math.max(0, fromUnit(value, card)) })}
+            />
+            <ColorField
+              label="Colour"
+              compact
+              value={border.color}
+              onChange={(color) => setBorder(index, { color })}
+            />
             <button
               type="button"
-              onClick={() => set({ cornerRadius: Math.ceil(radiusMax) })}
-              className="secondary-btn min-h-10 rounded-xl text-xs font-semibold"
-              style={{ color: "var(--heading)" }}
-              title="A square box becomes a circle"
+              aria-label="Remove this border"
+              title="Remove this border"
+              onClick={() =>
+                saveBorders(
+                  borders.length === 1 ? [{ width: 0, color: border.color }] : borders.filter((_, i) => i !== index)
+                )
+              }
+              className="flex h-10 w-10 items-center justify-center rounded-xl hover:bg-red-50"
+              style={{ color: "#A23B2C" }}
             >
-              Round
+              <Trash2 size={15} />
             </button>
           </div>
-        </div>
+        ))}
+        {borders.length < MAX_BORDERS && (
+          <button
+            type="button"
+            onClick={() =>
+              saveBorders([
+                ...(borders[0].width > 0 ? borders : []),
+                {
+                  width: defaultWidth,
+                  color:
+                    nextColors.find(
+                      (color) => !borders.some((border) => border.width > 0 && border.color.toUpperCase() === color)
+                    ) || "#262523",
+                },
+              ])
+            }
+            className="secondary-btn flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold"
+            style={{ color: "var(--heading)" }}
+          >
+            <Plus size={14} />
+            {borders[0].width > 0 ? "Add another border" : "Add a border"}
+          </button>
+        )}
       </div>
-      <CornerPicker
-        value={object.roundCorners}
-        disabled={!object.cornerRadius}
-        onChange={(roundCorners) => set({ roundCorners })}
-      />
     </Section>
   );
 }

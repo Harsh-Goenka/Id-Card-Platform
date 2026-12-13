@@ -4,10 +4,13 @@ import { FolderPlus, Ruler, X } from "lucide-react";
 
 // Common ID card sizes (mm). CR80 is the standard bank/ID card size.
 const PRESETS = [
-  { label: "Standard ID, upright", width: 54, height: 85.6 },
-  { label: "Standard ID, wide", width: 85.6, height: 54 },
+  { label: "Common ID, wide", width: 87, height: 55 },
+  { label: "Common ID, upright", width: 55, height: 87 },
+  { label: "Bank-card size (CR80)", width: 85.6, height: 54 },
   { label: "Large badge", width: 70, height: 100 },
 ];
+
+const DPI_SUGGESTIONS = [150, 200, 300, 400, 600];
 
 const fieldStyle = {
   border: "1px solid var(--border)",
@@ -67,7 +70,7 @@ export default function CreateProjectModal({ open, onClose, onCreate }) {
   const [form, setForm] = useState({
     name: "",
     description: "",
-    card: { width: 54, height: 85.6, dpi: 300, unit: "mm", sides: "single" },
+    card: { width: 87, height: 55, dpi: 300, unit: "mm", sides: "single" },
   });
 
   if (!open) return null;
@@ -75,10 +78,18 @@ export default function CreateProjectModal({ open, onClose, onCreate }) {
   const setCard = (changes) => setForm((previous) => ({ ...previous, card: { ...previous.card, ...changes } }));
   const unit = form.card.unit === "inch" ? "in" : "mm";
 
+  const sizeOk =
+    form.card.width > 0 &&
+    form.card.height > 0 &&
+    Number.isInteger(form.card.dpi) &&
+    form.card.dpi >= 72 &&
+    form.card.dpi <= 1200;
+
   const valid =
     form.name.trim().length >= 3 &&
     form.card.width > 0 &&
     form.card.height > 0 &&
+    Number.isInteger(form.card.dpi) &&
     form.card.dpi >= 72 &&
     form.card.dpi <= 1200;
 
@@ -294,25 +305,56 @@ export default function CreateProjectModal({ open, onClose, onCreate }) {
                     <Label htmlFor="card-dpi" hint="(DPI)">
                       Print quality
                     </Label>
-                    <select
+                    <input
                       id="card-dpi"
-                      value={form.card.dpi}
-                      onChange={(event) => setCard({ dpi: Number(event.target.value) })}
+                      type="number"
+                      inputMode="numeric"
+                      list="dpi-suggestions"
+                      step="1"
+                      min="72"
+                      max="1200"
+                      value={Number.isNaN(form.card.dpi) ? "" : form.card.dpi}
+                      onChange={(event) => setCard({ dpi: event.target.valueAsNumber })}
                       className={fieldClass}
                       style={fieldStyle}
-                    >
-                      <option value={150}>150 · draft</option>
-                      <option value={300}>300 · print (recommended)</option>
-                      <option value={600}>600 · very sharp, larger files</option>
-                    </select>
+                    />
+                    <datalist id="dpi-suggestions">
+                      {DPI_SUGGESTIONS.map((dpi) => (
+                        <option key={dpi} value={dpi} />
+                      ))}
+                    </datalist>
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {DPI_SUGGESTIONS.map((dpi) => (
+                        <button
+                          key={dpi}
+                          type="button"
+                          onClick={() => setCard({ dpi })}
+                          className="rounded-full px-2 py-0.5 text-[11px] font-medium"
+                          style={
+                            form.card.dpi === dpi
+                              ? { background: "var(--primary)", color: "white" }
+                              : { background: "white", color: "var(--muted)", border: "1px solid var(--border)" }
+                          }
+                        >
+                          {dpi}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
+                {!(form.card.dpi >= 72 && form.card.dpi <= 1200 && Number.isInteger(form.card.dpi)) && (
+                  <p className="mt-3 text-xs" style={{ color: "#A23B2C" }}>
+                    Print quality must be a whole number from 72 to 1200 DPI. 300 is the usual for ID cards.
+                  </p>
+                )}
+                {sizeOk && (
                 <p className="mt-3 text-xs" style={{ color: "var(--muted)" }}>
                   Cards are made at{" "}
                   {Math.round((form.card.unit === "inch" ? form.card.width : form.card.width / 25.4) * form.card.dpi)} ×{" "}
                   {Math.round((form.card.unit === "inch" ? form.card.height : form.card.height / 25.4) * form.card.dpi)} px,
                   which prints at exactly {form.card.width} × {form.card.height} {unit}.
                 </p>
+                )}
               </div>
             </div>
 

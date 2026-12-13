@@ -47,6 +47,27 @@ export const EditorProvider = ({ children }) => {
     setSelectedObjectId(object.id);
   };
 
+  /**
+   * Adds several boxes to one side at once (auto layout). With `replace`,
+   * the boxes already on that side are removed first.
+   */
+  const placeObjects = (newObjects, { side = currentSide, replace = false } = {}) => {
+    updateProject((previous) => ({
+      ...previous,
+      layout: {
+        ...previous.layout,
+        objects: [
+          ...(replace
+            ? previous.layout.objects.filter((object) => (object.side || "front") !== side)
+            : previous.layout.objects),
+          ...newObjects.map((object) => ({ ...object, side })),
+        ],
+      },
+    }));
+    setDirty(true);
+    setSelectedObjectId(null);
+  };
+
   /** Selects a box and makes its side the active one. */
   const selectObject = (id) => {
     setSelectedObjectId(id);
@@ -182,6 +203,7 @@ export const EditorProvider = ({ children }) => {
         setProject,
         objects,
         addObject,
+        placeObjects,
         updateObject,
         selectedObjectId,
         setSelectedObjectId,

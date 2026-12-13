@@ -75,6 +75,15 @@ const layoutObjectSchema = z.object({
   cornerRadius: effect.optional().default(0),
   // Which corners are rounded: top-left, top-right, bottom-right, bottom-left.
   roundCorners: z.array(z.boolean()).length(4).optional(),
+  shape: z
+    .enum(["rect", "ellipse", "hexagon", "pentagon", "octagon", "diamond", "triangle", "star", "shield"])
+    .optional()
+    .default("rect"),
+  // Up to two more borders inside the first one.
+  extraBorders: z
+    .array(z.object({ width: effect, color: colour }))
+    .max(2)
+    .optional(),
 
   // Barcodes
   format: z

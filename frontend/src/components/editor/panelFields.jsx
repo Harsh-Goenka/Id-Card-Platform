@@ -170,7 +170,7 @@ export function Segmented({ label, options, value, onChange }) {
   );
 }
 
-export function ColorField({ label, value, onChange }) {
+export function ColorField({ label, value, onChange, compact = false }) {
   return (
     <label className="block">
       <span className="mb-1 block text-xs font-medium" style={{ color: "var(--heading)" }}>
@@ -184,9 +184,11 @@ export function ColorField({ label, value, onChange }) {
           onChange={(event) => onChange(event.target.value.toUpperCase())}
           className="h-7 w-8 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
         />
-        <span className="truncate text-xs uppercase" style={{ color: "var(--muted)" }}>
-          {value || "#000000"}
-        </span>
+        {!compact && (
+          <span className="truncate text-xs uppercase" style={{ color: "var(--muted)" }}>
+            {value || "#000000"}
+          </span>
+        )}
       </span>
     </label>
   );

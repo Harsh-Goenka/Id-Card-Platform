@@ -439,22 +439,139 @@ const drawFitted = (ctx, object, image) => {
   ctx.drawImage(image, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
 };
 
+/** Photo shapes offered in the editor. */
+export const PHOTO_SHAPES = [
+  { value: "rect", label: "Rectangle" },
+  { value: "ellipse", label: "Oval / circle" },
+  { value: "hexagon", label: "Hexagon" },
+  { value: "pentagon", label: "Pentagon" },
+  { value: "octagon", label: "Octagon" },
+  { value: "diamond", label: "Diamond" },
+  { value: "triangle", label: "Triangle" },
+  { value: "star", label: "Star" },
+  { value: "shield", label: "Shield" },
+];
+
+/** Points of a regular polygon stretched to fill the box, first point at the top. */
+const polygonPoints = (width, height, sides, rotation = 0) =>
+  Array.from({ length: sides }, (_, index) => {
+    const angle = rotation - Math.PI / 2 + (index * 2 * Math.PI) / sides;
+    return [width / 2 + (Math.cos(angle) * width) / 2, height / 2 + (Math.sin(angle) * height) / 2];
+  });
+
+const tracePoints = (ctx, points) => {
+  ctx.beginPath();
+  points.forEach(([x, y], index) => (index ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+};
+
+/** Traces the photo box's outline (its shape) as the current path. */
+export const tracePhotoShape = (ctx, object) => {
+  const { width: w, height: h } = object;
+
+  switch (object.shape) {
+    case "ellipse":
+      ctx.beginPath();
+      ctx.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+      return;
+    case "hexagon":
+      // Flat sides left and right, points top and bottom: suits portraits.
+      return tracePoints(ctx, [
+        [w / 2, 0],
+        [w, h * 0.25],
+        [w, h * 0.75],
+        [w / 2, h],
+        [0, h * 0.75],
+        [0, h * 0.25],
+      ]);
+    case "pentagon": {
+      // Stretch so the pentagon touches all four sides of the box.
+      const points = polygonPoints(1, 1, 5);
+      const minY = Math.min(...points.map(([, y]) => y));
+      const maxY = Math.max(...points.map(([, y]) => y));
+      const minX = Math.min(...points.map(([x]) => x));
+      const maxX = Math.max(...points.map(([x]) => x));
+      return tracePoints(
+        ctx,
+        points.map(([x, y]) => [((x - minX) / (maxX - minX)) * w, ((y - minY) / (maxY - minY)) * h])
+      );
+    }
+    case "octagon": {
+      const cut = 0.29;
+      return tracePoints(ctx, [
+        [w * cut, 0],
+        [w * (1 - cut), 0],
+        [w, h * cut],
+        [w, h * (1 - cut)],
+        [w * (1 - cut), h],
+        [w * cut, h],
+        [0, h * (1 - cut)],
+        [0, h * cut],
+      ]);
+    }
+    case "diamond":
+      return tracePoints(ctx, [
+        [w / 2, 0],
+        [w, h / 2],
+        [w / 2, h],
+        [0, h / 2],
+      ]);
+    case "triangle":
+      return tracePoints(ctx, [
+        [w / 2, 0],
+        [w, h],
+        [0, h],
+      ]);
+    case "star": {
+      const points = [];
+      for (let index = 0; index < 10; index += 1) {
+        const angle = -Math.PI / 2 + (index * Math.PI) / 5;
+        const radius = index % 2 === 0 ? 0.5 : 0.21;
+        points.push([0.5 + Math.cos(angle) * radius, 0.5 + Math.sin(angle) * radius]);
+      }
+      const minY = Math.min(...points.map(([, y]) => y));
+      const maxY = Math.max(...points.map(([, y]) => y));
+      return tracePoints(
+        ctx,
+        points.map(([x, y]) => [x * w, ((y - minY) / (maxY - minY)) * h])
+      );
+    }
+    case "shield":
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(w, 0);
+      ctx.lineTo(w, h * 0.55);
+      ctx.quadraticCurveTo(w, h * 0.85, w / 2, h);
+      ctx.quadraticCurveTo(0, h * 0.85, 0, h * 0.55);
+      ctx.closePath();
+      return;
+    default:
+      roundedRect(ctx, 0, 0, w, h, object.cornerRadius || 0, object.roundCorners);
+  }
+};
+
+/** The photo's borders, outermost first: the main one, then up to two inside it. */
+export const photoBorders = (object) =>
+  [
+    { width: object.borderWidth, color: object.borderColor || "#FFFFFF" },
+    ...(Array.isArray(object.extraBorders) ? object.extraBorders : []),
+  ].filter((border) => border && border.width > 0);
+
 /**
- * Draws a photo box: the photo clipped to the rounded corners, then the
- * border on top. `fill(ctx)` draws the contents when there is no photo
- * (the editor uses it for a placeholder).
+ * Draws a photo box: the photo clipped to its shape, then the borders inside
+ * the edge, one within another. `fill(ctx)` draws the contents when there is
+ * no photo (the editor uses it for a placeholder).
  */
 export const drawImage = (ctx, object, image, fill) => {
-  const radius = object.cornerRadius || 0;
-  const border = object.borderWidth > 0 ? object.borderWidth : 0;
+  const borders = photoBorders(object);
 
-  if (!image && !fill && !border) {
+  if (!image && !fill && borders.length === 0) {
     return;
   }
 
   withObjectTransform(ctx, object, () => {
     ctx.save();
-    roundedRect(ctx, 0, 0, object.width, object.height, radius, object.roundCorners);
+    tracePhotoShape(ctx, object);
     ctx.clip();
 
     if (image) {
@@ -463,22 +580,21 @@ export const drawImage = (ctx, object, image, fill) => {
       fill(ctx);
     }
 
-    ctx.restore();
+    // Borders sit inside the shape: a stroke twice as wide, clipped to the
+    // shape, shows only its inner half. Paint the deepest ring first so each
+    // outer ring covers the part of it that belongs to the outer ring.
+    let depth = borders.reduce((sum, border) => sum + border.width, 0);
+    ctx.lineJoin = "round";
 
-    if (border) {
-      ctx.lineWidth = border;
-      ctx.strokeStyle = object.borderColor || "#FFFFFF";
-      roundedRect(
-        ctx,
-        border / 2,
-        border / 2,
-        object.width - border,
-        object.height - border,
-        Math.max(0, radius - border / 2),
-        object.roundCorners
-      );
+    for (let index = borders.length - 1; index >= 0; index -= 1) {
+      tracePhotoShape(ctx, object);
+      ctx.lineWidth = depth * 2;
+      ctx.strokeStyle = borders[index].color;
       ctx.stroke();
+      depth -= borders[index].width;
     }
+
+    ctx.restore();
   });
 };
 
