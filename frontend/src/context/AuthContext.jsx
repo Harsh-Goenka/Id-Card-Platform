@@ -131,10 +131,11 @@ export const AuthProvider = ({ children }) => {
   /**
    * Throws when the server can't be reached. Only the server can end the
    * session, so pretending would leave it open on a shared computer.
+   * `end` is the request that ends it: this device, every device, or the account.
    */
-  const signOut = async () => {
+  const signOut = async (end = logout) => {
     try {
-      await logout();
+      await end();
     } catch (error) {
       // 401: it had already ended.
       if (error.response?.status !== 401) throw error;
@@ -145,7 +146,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, waking, signedOut, login, signOut, forgetSession, checkSession }}>
+    <AuthContext.Provider value={{ user, loading, waking, signedOut, login, updateUser: setUser, signOut, forgetSession, checkSession }}>
       {children}
     </AuthContext.Provider>
   );

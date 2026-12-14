@@ -5,6 +5,9 @@ import {
   watchSchema,
   verifyEmailSchema,
   resetPasswordSchema,
+  renameSchema,
+  changePasswordSchema,
+  deleteAccountSchema,
 } from "./auth.validation.js";
 
 import {
@@ -18,6 +21,11 @@ import {
   requestPasswordReset,
   resetPassword as setNewPassword,
   loginWithGoogle,
+  getAccount,
+  renameUser,
+  changePassword as replacePassword,
+  logoutEverywhere,
+  deleteAccount,
 } from "./auth.service.js";
 
 import asyncHandler from "../../utils/asyncHandler.js";
@@ -84,7 +92,7 @@ export const getMe =
       .json(
         new ApiResponse(
           "User fetched successfully",
-          req.user
+          await getAccount(req.user._id)
         )
       );
 
@@ -145,6 +153,28 @@ res.clearCookie(
       );
 
   });
+
+export const updateMe = asyncHandler(async (req, res) => {
+  const { name } = renameSchema.parse(req.body);
+  res.json(new ApiResponse("Name saved", await renameUser(req.user._id, name)));
+});
+
+export const changePassword = asyncHandler(async (req, res) => {
+  await replacePassword(req.user._id, req.sessionId, changePasswordSchema.parse(req.body));
+  res.json(new ApiResponse("Password changed"));
+});
+
+export const logoutAll = asyncHandler(async (req, res) => {
+  await logoutEverywhere(req.user._id);
+  res.clearCookie("refreshToken", refreshCookieOptions);
+  res.json(new ApiResponse("Logged out on every device"));
+});
+
+export const deleteMe = asyncHandler(async (req, res) => {
+  await deleteAccount(req.user._id, deleteAccountSchema.parse(req.body).confirmation);
+  res.clearCookie("refreshToken", refreshCookieOptions);
+  res.json(new ApiResponse("Account deleted"));
+});
 
 export const googleLogin =
   asyncHandler(async (req, res) => {

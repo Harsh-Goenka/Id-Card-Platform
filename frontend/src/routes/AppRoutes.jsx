@@ -11,6 +11,7 @@ import ForgotPasswordPage from "../pages/ForgotPasswordPage";
 import ResetPasswordPage from "../pages/ResetPasswordPage";
 import VerifyEmailPage from "../pages/VerifyEmailPage";
 import DashboardPage from "../pages/DashboardPage";
+import AccountPage from "../pages/AccountPage";
 // The editor (canvas, renderer, generator) loads only when it is opened.
 const ProjectEditorPage = lazy(() => import("../pages/ProjectEditorPage"));
 import SessionLoader from "../components/common/SessionLoader";
@@ -64,6 +65,14 @@ const router = createBrowserRouter([
     element: (
       <ProtectedRoute>
         <DashboardPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/account",
+    element: (
+      <ProtectedRoute>
+        <AccountPage />
       </ProtectedRoute>
     ),
   },

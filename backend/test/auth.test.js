@@ -15,10 +15,12 @@ Object.assign(process.env, {
 
 const { OAuth2Client } = await import("google-auth-library");
 const { User } = await import("../src/modules/auth/auth.model.js");
+const { Project } = await import("../src/modules/projects/project.model.js");
 const { useMemoryCollection, uniqueEmail } = await import("./memoryUsers.js");
 const { default: app } = await import("../src/app.js");
 
 const users = useMemoryCollection(User);
+const projects = useMemoryCollection(Project);
 const PASSWORD = "Wakanda#2026";
 const realFetch = globalThis.fetch;
 const inbox = [];
@@ -351,6 +353,62 @@ describe("Google sign-in", () => {
     assert.equal((await call("/google", { body: { credential: "x" } })).status, 200);
     assert.equal((await me(user.token)).status, 200);
     assert.equal((await login(user.email)).status, 200);
+  });
+});
+
+describe("account page", () => {
+  const NEXT = "NewPass#2026";
+  const remove = (token, confirmation) => call("/me", { method: "DELETE", token, body: { confirmation } });
+
+  it("changes the name", async () => {
+    const { token } = await signUp();
+    assert.equal((await call("/me", { method: "PATCH", token, body: { name: " " } })).status, 400);
+    await call("/me", { method: "PATCH", token, body: { name: " Peter Parker " } });
+    assert.equal((await me(token)).json.data.name, "Peter Parker");
+  });
+
+  it("changes the password with the current one, and keeps only this device", async () => {
+    const here = await signUp();
+    const other = await login(here.email);
+    const change = (currentPassword, password) =>
+      call("/change-password", { token: here.token, body: { currentPassword, password } });
+
+    assert.equal((await change("Wrong#2026", NEXT)).status, 400);
+    assert.equal((await change(PASSWORD, PASSWORD)).status, 400);
+    assert.equal((await change(PASSWORD, NEXT)).status, 200);
+    assert.equal((await me(here.token)).status, 200);
+    assert.equal((await refresh(here.cookie)).status, 200);
+    assert.equal((await me(other.token)).status, 401);
+    assert.equal((await login(here.email, NEXT)).status, 200);
+  });
+
+  it("logs out every device", async () => {
+    const here = await signUp();
+    const other = await login(here.email);
+    assert.equal((await call("/logout-all", { token: here.token })).status, 200);
+    assert.deepEqual([(await me(here.token)).status, (await me(other.token)).status], [401, 401]);
+  });
+
+  it("deletes the account and only its own projects, after the right password", async () => {
+    const user = await signUp();
+    const owner = stored(user.email)._id;
+    projects.push({ _id: "a", owner }, { _id: "b", owner: "someone-else" });
+
+    assert.equal((await remove(user.token, "Wrong#2026")).status, 400);
+    assert.equal(projects.length, 2);
+    assert.equal((await remove(user.token, PASSWORD)).status, 200);
+    assert.deepEqual(projects.map((project) => project._id), ["b"]);
+    assert.equal(stored(user.email), undefined);
+    assert.equal((await me(user.token)).status, 401);
+  });
+
+  it("asks a Google account for its email instead", async () => {
+    const email = uniqueEmail();
+    googleSays(email);
+    const { token } = await call("/google", { body: { credential: "x" } });
+    assert.equal((await me(token)).json.data.hasPassword, false);
+    assert.equal((await remove(token, "no@example.com")).status, 400);
+    assert.equal((await remove(token, email)).status, 200);
   });
 });
 

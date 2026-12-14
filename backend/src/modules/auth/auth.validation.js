@@ -38,12 +38,14 @@ const linkToken = z
     "This link is not complete. Open it from the email again."
   );
 
+const name = z
+  .string()
+  .trim()
+  .min(2, "Name must be at least 2 characters")
+  .max(50, "Name cannot exceed 50 characters");
+
 export const registerSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, "Name must be at least 2 characters")
-    .max(50, "Name cannot exceed 50 characters"),
+  name,
   email,
   password: newPassword,
 });
@@ -56,6 +58,17 @@ export const loginSchema = z.object({
       1,
       "Password is required"
     ),
+});
+
+export const renameSchema = z.object({ name });
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Enter your current password").max(200),
+  password: newPassword,
+});
+
+export const deleteAccountSchema = z.object({
+  confirmation: z.string().min(1, "Confirm that you want to delete your account").max(254),
 });
 
 export const emailSchema = z.object({ email });

@@ -29,7 +29,7 @@ const SECTIONS = [
   {
     title: "Your choices",
     body: [
-      "You can ask for your account and all associated data to be deleted at any time by opening an issue on the project's GitHub repository.",
+      "You can delete your account and all your projects at any time from the Account page. It happens straight away and can't be undone.",
       "If you signed in with Google, you can also remove Card Engine's access from your Google Account settings.",
     ],
   },

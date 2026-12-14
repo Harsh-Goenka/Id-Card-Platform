@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { LogOut } from "lucide-react";
+import { Link } from "react-router-dom";
+import { LogOut, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuth } from "../../context/AuthContext";
@@ -40,6 +41,10 @@ export default function DashboardHeader() {
               {user?.name}
             </span>
           </p>
+          <Link to="/account" className="btn btn-quiet" aria-label="Account">
+            <UserRound size={16} aria-hidden="true" />
+            <span className="hidden sm:inline">Account</span>
+          </Link>
           <button type="button" onClick={handleSignOut} disabled={leaving} className="btn btn-outline" aria-label="Log out">
             <LogOut size={16} aria-hidden="true" />
             <span className="hidden sm:inline">{leaving ? "Logging out..." : "Log out"}</span>

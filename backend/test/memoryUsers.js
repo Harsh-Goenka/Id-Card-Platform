@@ -43,6 +43,17 @@ export const useMemoryCollection = (model) => {
       if (item) change(item, filter, operation, options);
       return { acknowledged: true, matchedCount: item ? 1 : 0, modifiedCount: item ? 1 : 0 };
     },
+    deleteOne: async (filter) => {
+      const item = find(filter);
+      if (item) documents.splice(documents.indexOf(item), 1);
+      return { acknowledged: true, deletedCount: item ? 1 : 0 };
+    },
+    deleteMany: async (filter) => {
+      const query = new Query(plain(filter));
+      const gone = documents.filter((item) => query.test(item));
+      gone.forEach((item) => documents.splice(documents.indexOf(item), 1));
+      return { acknowledged: true, deletedCount: gone.length };
+    },
     findOneAndUpdate: async (filter, operation, options) => {
       const item = find(filter);
       if (!item) return null;

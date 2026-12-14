@@ -5,5 +5,5 @@ export const loginPath = (path) => `/login?next=${encodeURIComponent(path)}`;
 export const nextPage = (search) => {
   const next = new URLSearchParams(search).get("next") || "";
 
-  return /^\/(dashboard|projects\/[\w-]+)$/.test(next) ? next : "/dashboard";
+  return /^\/(dashboard|account|projects\/[\w-]+)$/.test(next) ? next : "/dashboard";
 };

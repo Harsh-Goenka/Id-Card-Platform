@@ -16,6 +16,7 @@ import {
   generateWatchToken,
   readWatchToken,
 } from "../../utils/jwt.js";
+import { Project } from "../projects/project.model.js";
 import { User } from "./auth.model.js";
 
 const MINUTE = 60 * 1000;
@@ -44,6 +45,8 @@ const publicUser = (user) => ({
   email: user.email,
   role: user.role,
   avatar: user.avatar,
+  // Accounts made with Google have none until they set one.
+  hasPassword: Boolean(user.password),
 });
 
 /* ------------------------------ Email links ------------------------------ */
@@ -281,6 +284,73 @@ export const refreshSession = async (refreshToken) => {
 
 /** Ends this device's session only. Its access token stops working too. */
 export const logoutUser = (userId, sessionId) => endSession(userId, sessionId);
+
+/* -------------------------------- Account -------------------------------- */
+
+export const getAccount = async (userId) => publicUser(await User.findOne({ _id: userId }));
+
+export const renameUser = async (userId, name) => {
+  await User.updateOne({ _id: userId }, { $set: { name } });
+  return getAccount(userId);
+};
+
+// 400 and not 401, which would tell the website that the session is over.
+const requirePassword = async (user, password) => {
+  if (!(await bcrypt.compare(password, user.password))) {
+    throw new AppError("That isn't your current password. Please try again.", 400);
+  }
+};
+
+/** Changes the password and signs out every device except this one. */
+export const changePassword = async (userId, sessionId, { currentPassword, password }) => {
+  const user = await User.findOne({ _id: userId }).select("+sessions");
+
+  if (!user.password) {
+    throw new AppError("This account has no password yet. Ask for a link to set one.", 400);
+  }
+
+  await requirePassword(user, currentPassword);
+
+  if (currentPassword === password) {
+    throw new AppError("That's your current password. Choose a different one.", 400);
+  }
+
+  await User.updateOne(
+    { _id: userId },
+    {
+      $set: {
+        password: await hashPassword(password),
+        sessions: user.sessions.filter((session) => session.id === sessionId),
+      },
+      $unset: { passwordReset: 1 },
+    }
+  );
+
+  sendPasswordChangedEmail(user.email).catch((error) =>
+    console.error("Password change email failed:", error.message)
+  );
+};
+
+export const logoutEverywhere = (userId) =>
+  User.updateOne({ _id: userId }, { $set: { sessions: [] } });
+
+/**
+ * Deletes the account and all its projects. Asks for the password, or for the
+ * email address when the account only uses Google.
+ */
+export const deleteAccount = async (userId, confirmation) => {
+  const user = await User.findOne({ _id: userId });
+
+  if (user.password) {
+    await requirePassword(user, confirmation);
+  } else if (confirmation.trim().toLowerCase() !== user.email) {
+    throw new AppError("That isn't the email address of this account.", 400);
+  }
+
+  // Projects first: if this stops halfway, the owner can still log in and retry.
+  await Project.deleteMany({ owner: user._id });
+  await User.deleteOne({ _id: user._id });
+};
 
 /* --------------------------------- Google -------------------------------- */
 

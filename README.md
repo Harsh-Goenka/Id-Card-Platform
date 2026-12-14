@@ -55,6 +55,7 @@ students.xlsx  +  photos/  +  card design   ──▶   0001-CE23001-front.jpg
 | **Output** | One JPEG per card side at true physical size (DPI written into the file), plus a PDF of print sheets, in one ZIP. |
 | **Private** | Spreadsheets, photos and templates never leave your device. Only the layout is saved to your account. |
 | **Anywhere** | Works on laptops and phones. Google sign-in or email and password. |
+| **Your account** | Change your name or password, log out of every device, or delete the account and all its projects yourself. |
 
 ---
 
@@ -173,7 +174,7 @@ npm run dev          # http://localhost:5173
 | `JWT_REFRESH_SECRET` | A different long random string for refresh tokens |
 | `CLIENT_URL` | Website address allowed by CORS, e.g. `http://localhost:5173` |
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID (for "Sign in with Google") |
-| `RESEND_API_KEY` | [Resend](https://resend.com) key that sends the confirm and reset emails. Required in production. Without it in development, the link is printed in the terminal |
+| `RESEND_API_KEY` | [Resend](https://resend.com) key that sends the confirm, reset and password-changed emails. Required in production. Without it in development, the link is printed in the terminal |
 | `EMAIL_FROM` | Sender on a domain verified in Resend, e.g. `Card Engine <hello@yourdomain.com>`. Required in production |
 | `TRUST_PROXY` | Optional. Number of proxies in front of the API (default `3`, for Render behind Cloudflare) |
 
@@ -196,7 +197,7 @@ All project routes need a signed-in user.
 
 | Method | Route | Does |
 |---|---|---|
-| `POST` | `/api/auth/register` | Create an account and send the confirmation email |
+| `POST` | `/api/auth/register` | Create an account and send the confirmation email. `409` if the email already has one |
 | `POST` | `/api/auth/verify-email` | Confirm an address with the emailed token |
 | `POST` | `/api/auth/resend-verification` | Send a new confirmation link |
 | `POST` | `/api/auth/link-status` | Tell the waiting page that an emailed link was used, on any device |
@@ -206,7 +207,9 @@ All project routes need a signed-in user.
 | `POST` | `/api/auth/google` | Sign in with Google |
 | `POST` | `/api/auth/refresh` | Get a new access token and replace the refresh token |
 | `POST` | `/api/auth/logout` | Sign out |
-| `GET` | `/api/auth/me` | Current user |
+| `POST` | `/api/auth/logout-all` | Sign out on every device |
+| `POST` | `/api/auth/change-password` | Change the password (needs the current one) and sign out other devices |
+| `GET` `PATCH` `DELETE` | `/api/auth/me` | Read the account, change its name, or delete it with all its projects |
 | `GET` `POST` | `/api/projects` | List or create projects |
 | `POST` | `/api/projects/sample` | Open (or create) the sample project |
 | `GET` `DELETE` | `/api/projects/:id` | Read or delete a project |
@@ -226,14 +229,14 @@ backend/
     app.js, server.js               Express setup, security, routes
     middleware/                     auth, rate limits, errors, request IDs
     modules/
-      auth/                         accounts, JWT, Google sign-in
+      auth/                         accounts, sessions, JWT, Google sign-in
       projects/                     projects, layouts, settings (model, validation, service)
       demo/                         the sample project's design
 
 frontend/
   public/demo/                      sample files served to every account
   src/
-    pages/                          landing, sign-in, dashboard, editor
+    pages/                          landing, sign-in, dashboard, account, editor
     components/editor/              canvas, side panels, print and progress dialogs
     context/                        editor state and on-device files
     lib/

@@ -86,6 +86,17 @@ const ipAuthLimiter = rateLimit({
   message: limitMessage("Too many attempts from this network. Please wait 15 minutes and try again."),
 });
 
+/** Wrong passwords typed while signed in, counted per account. */
+export const confirmLimiter = rateLimit({
+  windowMs: minutes(15),
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  keyGenerator: accountOrIpKey,
+  message: limitMessage("Too many attempts. Please wait 15 minutes and try again."),
+});
+
 /** Sign-in and sign-up limits, applied together. */
 export const authLimiter = [ipAuthLimiter, accountAuthLimiter];
 

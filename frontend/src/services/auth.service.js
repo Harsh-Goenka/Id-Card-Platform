@@ -97,6 +97,18 @@ export const forgotPassword = (email) =>
 export const resetPassword = (token, password) =>
   post("reset-password", { token, password });
 
+export const renameAccount = async (name) =>
+  (await api.patch("/auth/me", { name })).data;
+
+export const changePassword = (currentPassword, password) =>
+  post("change-password", { currentPassword, password });
+
+export const logoutAll = () => post("logout-all");
+
+/** `confirmation` is the password, or the email of a Google-only account. */
+export const deleteAccount = (confirmation) =>
+  api.delete("/auth/me", { data: { confirmation } });
+
 /** True once the emailed link was used, on this device or any other. */
 export const isLinkUsed = async (watch) =>
   (await post("link-status", { watch })).data.used;

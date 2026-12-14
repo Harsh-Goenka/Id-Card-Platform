@@ -12,6 +12,10 @@ import {
   forgotPassword,
   resetPassword,
   linkStatus,
+  updateMe,
+  changePassword,
+  logoutAll,
+  deleteMe,
 } from "./auth.controller.js";
 
 
@@ -19,6 +23,8 @@ import {
   protect,
 } from "../../middleware/auth.middleware.js";
 
+
+import { confirmLimiter } from "../../middleware/security.middleware.js";
 
 const router = express.Router();
 
@@ -78,5 +84,10 @@ router.post(
   protect,
   logout
 );
+
+router.patch("/me", protect, updateMe);
+router.delete("/me", confirmLimiter, protect, deleteMe);
+router.post("/change-password", confirmLimiter, protect, changePassword);
+router.post("/logout-all", protect, logoutAll);
 
 export default router;

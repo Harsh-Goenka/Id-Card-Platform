@@ -77,8 +77,8 @@ export const sendPasswordChangedEmail = (to) =>
     to,
     subject: "Your Card Engine password was changed",
     heading: "Your password was changed",
-    body: "The password for your Card Engine account was just changed, and every device was signed out. If that was you, there is nothing to do.",
+    body: "The password for your Card Engine account was just changed, and your other devices were signed out. If that was you, there is nothing to do.",
     action: "It wasn't me",
     link: pageLink("forgot-password"),
-    footer: "If it wasn't you, use the button to set a new password straight away, and change your email password too: the change was made from a link in your inbox.",
+    footer: "If it wasn't you, use the button to set a new password straight away, and change your email password too.",
   });

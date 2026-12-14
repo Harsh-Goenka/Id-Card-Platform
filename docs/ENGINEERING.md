@@ -82,7 +82,7 @@ their account and their card layout.
 
 | Part | Built with | Responsible for |
 |---|---|---|
-| **Website** | React 19, Vite, Tailwind CSS 4 | Pages, sign-in, dashboard |
+| **Website** | React 19, Vite, Tailwind CSS 4 | Pages, sign-in, dashboard, account |
 | **Editor** | Konva and react-konva | Selecting, dragging and resizing boxes on a canvas |
 | **Renderer** | Canvas 2D, bwip-js | Drawing one card. Used by the preview *and* the workers |
 | **Generator** | Web Workers, OffscreenCanvas, fflate | Parallel drawing, streaming ZIP and PDF |
@@ -174,6 +174,7 @@ cardholder photos and no spreadsheet rows. The rest is defence in layers.
 | **Claiming someone else's email first** | A new account stays locked until the emailed link is used. If Google proves who owns the address first, the unproven password is removed |
 | **Stolen or guessed email links** | Links are random, work once, and expire after 24 hours (confirm) or 1 hour (reset). Only their hashes are stored |
 | **Stolen refresh token** | Each one works once. If a used one comes back, two people have it, so that session ends for both |
+| **Someone at an unlocked computer** | Changing the password or deleting the account asks for the current password, with 10 wrong tries allowed per 15 minutes. Google-only accounts type their email to delete, and set a password through an emailed link. Every password change is reported by email |
 | **Stolen database** | Passwords are hashed, and refresh tokens are stored only as SHA-256 hashes |
 | **Cross-site scripting (XSS)** | React escapes output. A strict Content Security Policy allows scripts from this site and Google sign-in only |
 | **Cross-site request forgery (CSRF)** | The refresh cookie is `HttpOnly`, `Secure`, `SameSite=Lax` and limited to `/api/auth` |
@@ -186,6 +187,10 @@ cardholder photos and no spreadsheet rows. The rest is defence in layers.
 
 The access token lasts 15 minutes. The refresh token lasts 7 days and is replaced on every use. Each device has its own
 session, so signing out on a phone leaves the laptop signed in, and a password reset signs out everything at once.
+Changing the password from the account page signs out every *other* device, and one button there signs out all of them.
+
+Deleting an account is immediate and complete: its projects go first and the user last, so if it stops halfway the owner
+can still log in and try again. The browser then removes the files it kept for those projects on that device.
 
 ```mermaid
 sequenceDiagram
@@ -246,7 +251,7 @@ storage, so no tab may assume that what it finds there is its own.*
 
 | Today | Next step |
 |---|---|
-| Only accounts and sessions have automated tests ([27 of them](../backend/test/auth.test.js)) | Tests for the PDF grid and barcodes, all run by CI on every push |
+| Only accounts and sessions have automated tests ([32 of them](../backend/test/auth.test.js)) | Tests for the PDF grid and barcodes, all run by CI on every push |
 | If the reply to a token refresh is lost on a bad network, that device may have to log in again | Let the browser ask for the same answer twice |
 | Rate limits are kept in one server's memory | A shared Redis store before adding a second server |
 | The free API sleeps when idle, so the first request is slow | The site already wakes it early; a paid instance would fix it |
