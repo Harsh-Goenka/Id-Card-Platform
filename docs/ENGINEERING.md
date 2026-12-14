@@ -148,7 +148,7 @@ Every option below was reasonable. The last column is the price of the one I pic
 | **Own PDF writer** | jsPDF or pdf-lib | Streams, tiny, no recompression | I maintain the PDF format details |
 | **Konva** | Fabric.js, or plain DOM elements | Good React bindings, easy custom drawing | Canvas is not accessible by default |
 | **MongoDB** | PostgreSQL | A layout is one nested document, always read and saved whole | No joins, and the schema lives in the app |
-| **JWT + refresh cookie** | Server sessions | A stolen access token dies in 15 minutes, and each device can be signed out | Two tokens to handle correctly |
+| **JWT + refresh cookie** | Server sessions | Short-lived access, a stolen refresh token is noticed, and each device can be signed out | Two tokens to handle correctly |
 | **React Context** | Redux | State belongs to one screen | Every change re-renders all consumers |
 
 ## 7. Data model
@@ -170,8 +170,10 @@ cardholder photos and no spreadsheet rows. The rest is defence in layers.
 | Threat | Defence |
 |---|---|
 | **Password guessing** | bcrypt at cost 12. Every 15 minutes, a network gets 10 failed tries per account and 100 in total |
-| **Finding out who has an account** | An unknown email and a wrong password get the same message, and a dummy hash check evens out the timing |
-| **Claiming someone else's email first** | Signing in with Google proves who owns the address, so an older password on that account is removed and its sessions end |
+| **Finding out who has an account** | Log-in, sign-up and password reset answer the same whether or not the email exists, and a dummy hash check evens out log-in timing |
+| **Claiming someone else's email first** | A new account stays locked until the emailed link is used. If Google proves who owns the address first, the unproven password is removed |
+| **Stolen or guessed email links** | Links are random, work once, and expire after 24 hours (confirm) or 1 hour (reset). Only their hashes are stored |
+| **Stolen refresh token** | Each one works once. If a used one comes back, two people have it, so that session ends for both |
 | **Stolen database** | Passwords are hashed, and refresh tokens are stored only as SHA-256 hashes |
 | **Cross-site scripting (XSS)** | React escapes output. A strict Content Security Policy allows scripts from this site and Google sign-in only |
 | **Cross-site request forgery (CSRF)** | The refresh cookie is `HttpOnly`, `Secure`, `SameSite=Lax` and limited to `/api/auth` |
@@ -182,8 +184,8 @@ cardholder photos and no spreadsheet rows. The rest is defence in layers.
 | **Flooding** | 1,000 requests per 15 minutes per account, or per IP when signed out, and a 300 KB body limit |
 | **Leaky errors** | Production hides internal messages. A request ID links each failure to its log line |
 
-The access token lasts 15 minutes and the refresh token 7 days, per device, so signing out on a phone leaves the laptop
-signed in.
+The access token lasts 15 minutes. The refresh token lasts 7 days and is replaced on every use. Each device has its own
+session, so signing out on a phone leaves the laptop signed in, and a password reset signs out everything at once.
 
 ```mermaid
 sequenceDiagram
@@ -193,12 +195,12 @@ sequenceDiagram
     B->>A: Request with an expired access token
     A-->>B: 401
     B->>A: POST /auth/refresh (cookie sent automatically)
-    A->>D: Is this token's hash in the user's list?
-    D-->>A: Yes
-    A-->>B: New 15-minute access token
+    A->>D: Is this the newest token of this session?
+    D-->>A: Yes, swap it for the next one
+    A-->>B: New access token and new refresh cookie
     B->>A: Same request again
     A-->>B: 200
-    Note over B,A: Requests that fail together share one refresh
+    Note over B,A: A used token is refused and ends the session
 ```
 
 ## 9. From `git push` to live
@@ -230,13 +232,17 @@ while that request was still travelling, the new position was marked as saved to
 raises a counter, and a save only counts for the number it sent, so it keeps going until the server has the newest
 version. *One true-or-false flag cannot describe two things happening at once.*
 
+**Two tabs looked like a thief.** Replacing the refresh token on every use has a trap: open three tabs after lunch and all
+three send the same token at once. A strict rule would see a stolen token and sign you out. So only one request can win
+the swap, and for one minute the token that was just replaced still gets an access token, but never a new refresh token.
+*Security rules have to survive normal use.*
+
 ## 11. Limits, and what comes next
 
 | Today | Next step |
 |---|---|
-| Testing is manual | Unit tests for the PDF grid, barcodes and token refresh, run by CI on every push |
-| Emails are not verified at sign-up, and a password cannot be reset | Email sending, for a verification link and a reset link |
-| Refresh tokens live 7 days without rotating | Rotate on each use, so a stolen one is detected |
+| Only accounts and sessions have automated tests ([22 of them](../backend/test/auth.test.js)) | Tests for the PDF grid and barcodes, all run by CI on every push |
+| If the reply to a token refresh is lost on a bad network, that device may have to log in again | Let the browser ask for the same answer twice |
 | Rate limits are kept in one server's memory | A shared Redis store before adding a second server |
 | The free API sleeps when idle, so the first request is slow | The site already wakes it early; a paid instance would fix it |
 | No undo in the editor | History of layout states |

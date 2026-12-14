@@ -118,7 +118,7 @@ Opening a project on a new device brings the design back and asks you to add the
 bwip-js (barcodes), fflate (streaming ZIP), read-excel-file, Fontsource fonts, sonner.
 
 **Backend:** Node.js 20+, Express 5, MongoDB with Mongoose, Zod validation, short-lived JWT access tokens, refresh tokens in HTTP-only
-cookies, Google Identity sign-in, Helmet, CORS, express-rate-limit (per account and per real visitor IP).
+cookies that are replaced on every use, email confirmation and password reset through Resend, Google Identity sign-in, Helmet, CORS, express-rate-limit (per account and per real visitor IP).
 
 **Hosting:** Vercel (frontend), Render (API), MongoDB Atlas (database).
 
@@ -173,6 +173,8 @@ npm run dev          # http://localhost:5173
 | `JWT_REFRESH_SECRET` | A different long random string for refresh tokens |
 | `CLIENT_URL` | Website address allowed by CORS, e.g. `http://localhost:5173` |
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID (for "Sign in with Google") |
+| `RESEND_API_KEY` | [Resend](https://resend.com) key that sends the confirm and reset emails. Required in production. Without it in development, the link is printed in the terminal |
+| `EMAIL_FROM` | Sender on a domain verified in Resend, e.g. `Card Engine <hello@yourdomain.com>`. Required in production |
 | `TRUST_PROXY` | Optional. Number of proxies in front of the API (default `3`, for Render behind Cloudflare) |
 
 **`frontend/.env.development`**
@@ -181,6 +183,8 @@ npm run dev          # http://localhost:5173
 |---|---|
 | `VITE_API_URL` | API address, e.g. `http://localhost:5000` |
 | `VITE_GOOGLE_CLIENT_ID` | Same Google OAuth client ID |
+
+To run the account and session tests: `cd backend && npm test`.
 
 To rebuild the sample project's spreadsheet, photos and background: `cd backend && node scripts/generate-demo-assets.js`.
 
@@ -192,10 +196,14 @@ All project routes need a signed-in user.
 
 | Method | Route | Does |
 |---|---|---|
-| `POST` | `/api/auth/register` | Create an account |
+| `POST` | `/api/auth/register` | Create an account and send the confirmation email |
+| `POST` | `/api/auth/verify-email` | Confirm an address with the emailed token |
+| `POST` | `/api/auth/resend-verification` | Send a new confirmation link |
+| `POST` | `/api/auth/forgot-password` | Send a password reset link |
+| `POST` | `/api/auth/reset-password` | Set a new password and sign out everywhere |
 | `POST` | `/api/auth/login` | Sign in with email and password |
 | `POST` | `/api/auth/google` | Sign in with Google |
-| `POST` | `/api/auth/refresh` | Get a new access token |
+| `POST` | `/api/auth/refresh` | Get a new access token and replace the refresh token |
 | `POST` | `/api/auth/logout` | Sign out |
 | `GET` | `/api/auth/me` | Current user |
 | `GET` `POST` | `/api/projects` | List or create projects |
