@@ -1,8 +1,10 @@
 /* eslint-disable react-refresh/only-export-components */
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -19,10 +21,21 @@ export const EditorProvider = ({ children }) => {
   const [clipboardObject, setClipboardObject] = useState(null);
   const [activeSide, setActiveSide] = useState("front");
   const timer = useRef(null);
+  // Every edit raises `edits`; a finished save records the number it sent.
+  // Unequal numbers mean something on screen hasn't been saved yet.
+  const edits = useRef(0);
+  const savedEdits = useRef(0);
+  const saveJob = useRef(null);
+  const latestProject = useRef(null);
   const objects = project?.layout?.objects ?? [];
   const twoSided = project?.card?.sides === "double";
   // New boxes go on the side being edited.
   const currentSide = twoSided ? activeSide : "front";
+
+  const markEdited = () => {
+    edits.current += 1;
+    setDirty(true);
+  };
 
   const updateProject = (callback) => {
     setProject((previous) => {
@@ -43,7 +56,7 @@ export const EditorProvider = ({ children }) => {
         ],
       },
     }));
-    setDirty(true);
+    markEdited();
     setSelectedObjectId(object.id);
   };
 
@@ -64,7 +77,7 @@ export const EditorProvider = ({ children }) => {
         ],
       },
     }));
-    setDirty(true);
+    markEdited();
     setSelectedObjectId(null);
   };
 
@@ -116,7 +129,7 @@ export const EditorProvider = ({ children }) => {
         ),
       },
     }));
-    setDirty(true);
+    markEdited();
   };
 
   const deleteSelectedObject = () => {
@@ -130,7 +143,7 @@ export const EditorProvider = ({ children }) => {
         ),
       },
     }));
-    setDirty(true);
+    markEdited();
     setSelectedObjectId(null);
   };
 
@@ -178,23 +191,46 @@ export const EditorProvider = ({ children }) => {
   addObject(object);
 };
 
-  const saveProject = async () => {
-    if (!project || saving || !dirty) return;
+  /** Saves until the server has the newest edit, even one made mid-save. */
+  const runSave = async () => {
+    setSaving(true);
+
     try {
-      setSaving(true);
-      await saveLayout(project._id, project.layout.objects);
+      while (savedEdits.current !== edits.current) {
+        const sending = edits.current;
+        const { _id, layout } = latestProject.current;
+        await saveLayout(_id, layout.objects);
+        savedEdits.current = sending;
+      }
+
       setDirty(false);
     } finally {
+      saveJob.current = null;
       setSaving(false);
     }
   };
 
+  /** Callers during a save share it, so "save, then leave" waits for both. */
+  const saveProject = useCallback(() => {
+    if (!latestProject.current || savedEdits.current === edits.current) {
+      return Promise.resolve();
+    }
+
+    saveJob.current ??= runSave();
+    return saveJob.current;
+  }, []);
+
+  useLayoutEffect(() => {
+    latestProject.current = project;
+  }, [project]);
+
   useEffect(() => {
     if (!dirty || !project) return;
     clearTimeout(timer.current);
-    timer.current = setTimeout(saveProject, 2000);
+    // A failed save stays "Unsaved" and is tried again on the next edit.
+    timer.current = setTimeout(() => saveProject().catch(() => {}), 2000);
     return () => clearTimeout(timer.current);
-  }, [dirty, project]);
+  }, [dirty, project, saveProject]);
 
   return (
     <EditorContext.Provider
