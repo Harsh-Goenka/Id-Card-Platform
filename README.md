@@ -48,7 +48,7 @@ students.xlsx  +  photos/  +  card design   ──▶   0001-CE23001-front.jpg
 |---|---|
 | **Design** | Drag, resize and rotate text, photo and barcode boxes on a live canvas. Keyboard nudges, copy and paste between sides. |
 | **Fill** | Link any box to a spreadsheet column. Mix fixed text and data: `Valid till {Valid Till}`. Photos match by file name. |
-| **Style** | 11 bundled fonts plus system fonts. Text outline, shadow, glow and reflection. Photo borders and rounded corners, per corner. |
+| **Style** | 10 bundled fonts plus system fonts. Text outline, shadow, glow and reflection. Photo borders and rounded corners, per corner. |
 | **Codes** | QR, Code 128, Code 39, Data Matrix, PDF417, EAN-13 and UPC-A, drawn as sharp vectors from any column. |
 | **Two-sided** | Front and back templates, each side with its own boxes, both filled from the same row. |
 | **Print** | Choose paper, orientation, margins, column and row gaps and cards per page. Backs go beside each card or on the next page for duplex printers. |
@@ -114,10 +114,10 @@ Opening a project on a new device brings the design back and asks you to add the
 
 ## Built with
 
-**Frontend:** React 19, Vite, React Router, Redux Toolkit, Tailwind CSS 4, Konva / react-konva, Framer Motion,
+**Frontend:** React 19, Vite, React Router, Tailwind CSS 4, Konva / react-konva, Framer Motion,
 bwip-js (barcodes), fflate (streaming ZIP), read-excel-file, Fontsource fonts, sonner.
 
-**Backend:** Node.js 20+, Express 5, MongoDB with Mongoose, Zod validation, JWT access and refresh tokens in HTTP-only
+**Backend:** Node.js 20+, Express 5, MongoDB with Mongoose, Zod validation, short-lived JWT access tokens, refresh tokens in HTTP-only
 cookies, Google Identity sign-in, Helmet, CORS, express-rate-limit (per account and per real visitor IP).
 
 **Hosting:** Vercel (frontend), Render (API), MongoDB Atlas (database).
@@ -130,7 +130,7 @@ cookies, Google Identity sign-in, Helmet, CORS, express-rate-limit (per account 
 > security, benchmarks and what broke along the way.
 
 **Rendering in the browser, not on the server.** The first version rendered cards with worker threads on the server.
-It meant uploading every photo, paying for CPU, and waiting in a queue. Moving rendering into the browser made it faster
+It meant uploading every photo, paying for CPU, and waiting on the server. Moving rendering into the browser made it faster
 (the user's own cores do the work), free to run, and private by default.
 
 **One renderer for editor and output.** Text layout, effects, photo fitting and barcodes all live in one module used by the
