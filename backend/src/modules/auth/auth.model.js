@@ -1,5 +1,14 @@
 import mongoose from "mongoose";
 
+// What is kept about an emailed link. The link itself is never stored.
+const emailLink = {
+  type: new mongoose.Schema(
+    { hash: String, sentAt: Date, expiresAt: Date },
+    { _id: false }
+  ),
+  select: false,
+};
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -47,22 +56,30 @@ const userSchema = new mongoose.Schema(
       default: "admin",
     },
 
-    isVerified: {
-      type: Boolean,
-      default: true,
-    },
-
-    // SHA-256 hashes of active refresh tokens, one per signed-in device.
-    refreshTokens: {
-      type: [String],
-      default: [],
-      select: false,
-    },
-
-    // Access tokens issued before this moment are refused.
-    tokensValidAfter: {
+    // When the owner proved the address is theirs: by a link or by Google.
+    emailVerifiedAt: {
       type: Date,
       default: null,
+    },
+
+    emailVerification: emailLink,
+
+    passwordReset: emailLink,
+
+    // One entry per signed-in device. `current` and `previous` are SHA-256
+    // hashes of its newest refresh token and the one before it.
+    sessions: {
+      type: [
+        {
+          _id: false,
+          id: String,
+          current: String,
+          previous: String,
+          rotatedAt: Date,
+        },
+      ],
+      default: [],
+      select: false,
     },
 
     // Set once the account has been given its sample project.

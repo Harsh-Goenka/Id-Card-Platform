@@ -5,7 +5,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test test/*.test.js",
     "dev": "nodemon src/server.js",
     "start": "node src/server.js"
   },
@@ -35,6 +35,7 @@
   "devDependencies": {
     "@napi-rs/canvas": "^1.2.1",
     "exceljs": "^4.4.0",
+    "mingo": "^7.2.8",
     "nodemon": "^3.1.14"
   },
   "engines": {

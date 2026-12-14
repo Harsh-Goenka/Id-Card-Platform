@@ -1,8 +1,11 @@
 class AppError extends Error {
-  constructor(message, statusCode) {
+  constructor(message, statusCode, code) {
     super(message);
 
     this.statusCode = statusCode;
+
+    // Optional name the website can react to, e.g. EMAIL_NOT_VERIFIED.
+    this.code = code;
 
     this.status = `${statusCode}`.startsWith("4")
       ? "fail"

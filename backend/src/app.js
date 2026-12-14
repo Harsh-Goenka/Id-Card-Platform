@@ -11,6 +11,7 @@ import requestId from "./middleware/requestId.middleware.js";
 import {
   apiLimiter,
   authLimiter,
+  emailLimiter,
   sanitizeBody,
 } from "./middleware/security.middleware.js";
 
@@ -69,8 +70,13 @@ app.use(sanitizeBody);
 app.use(cookieParser());
 
 app.use(
-  ["/api/auth/login", "/api/auth/register", "/api/auth/google"],
+  ["/api/auth/login", "/api/auth/google", "/api/auth/verify-email", "/api/auth/reset-password"],
   authLimiter
+);
+
+app.use(
+  ["/api/auth/register", "/api/auth/resend-verification", "/api/auth/forgot-password"],
+  emailLimiter
 );
 
 app.use("/api/auth", authRoutes);

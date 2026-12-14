@@ -46,6 +46,7 @@ const errorHandler = (err, req, res, next) => {
     success: false,
     // Never leak internal details from unexpected errors.
     message: status >= 500 && isProduction ? "Something went wrong. Please try again." : err.message || "Something went wrong.",
+    ...(err.isOperational && err.code && { code: err.code }),
   });
 };
 

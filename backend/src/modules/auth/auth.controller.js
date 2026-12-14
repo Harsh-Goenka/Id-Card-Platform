@@ -1,13 +1,20 @@
 import {
   registerSchema,
   loginSchema,
+  emailSchema,
+  verifyEmailSchema,
+  resetPasswordSchema,
 } from "./auth.validation.js";
 
 import {
   registerUser,
   loginUser,
-  refreshAccessToken,
+  refreshSession,
   logoutUser,
+  resendVerification,
+  verifyEmail as confirmEmail,
+  requestPasswordReset,
+  resetPassword as setNewPassword,
   loginWithGoogle,
 } from "./auth.service.js";
 
@@ -23,15 +30,13 @@ export const register =
     const validatedData =
       registerSchema.parse(req.body);
 
-    const user =
-      await registerUser(validatedData);
+    await registerUser(validatedData);
 
     return res
-      .status(201)
+      .status(202)
       .json(
         new ApiResponse(
-          "User registered successfully",
-          user
+          "Check your inbox to finish signing up"
         )
       );
 
@@ -87,10 +92,19 @@ export const refresh =
     const refreshToken =
       req.cookies.refreshToken;
 
-    const accessToken =
-      await refreshAccessToken(
+    const result =
+      await refreshSession(
         refreshToken
       );
+
+    // Missing when another tab has just replaced the cookie.
+    if (result.refreshToken) {
+      res.cookie(
+        "refreshToken",
+        result.refreshToken,
+        refreshCookieOptions
+      );
+    }
 
     return res
       .status(200)
@@ -98,7 +112,8 @@ export const refresh =
         new ApiResponse(
           "Access token refreshed successfully",
           {
-            accessToken,
+            accessToken:
+              result.accessToken,
           }
         )
       );
@@ -110,7 +125,7 @@ export const logout =
 
     await logoutUser(
       req.user._id,
-      req.cookies.refreshToken
+      req.sessionId
     );
 
 res.clearCookie(
@@ -152,4 +167,50 @@ export const googleLogin =
           }
         )
       );
+  });
+
+// Answers first and works afterwards: the reply is the same, and takes the
+// same time, whether or not the address has an account.
+const emailLater = (send, message) =>
+  asyncHandler(async (req, res) => {
+    const { email } = emailSchema.parse(req.body);
+
+    res.status(202).json(new ApiResponse(message));
+
+    send(email).catch((error) =>
+      console.error(`[${req.requestId}] Email failed:`, error.message)
+    );
+  });
+
+export const resendVerificationEmail = emailLater(
+  resendVerification,
+  "If that account still needs confirming, a new link is on its way"
+);
+
+export const forgotPassword = emailLater(
+  requestPasswordReset,
+  "If that address has an account, a reset link is on its way"
+);
+
+export const verifyEmail =
+  asyncHandler(async (req, res) => {
+    const { token } = verifyEmailSchema.parse(req.body);
+
+    await confirmEmail(token);
+
+    return res
+      .status(200)
+      .json(new ApiResponse("Email confirmed"));
+  });
+
+export const resetPassword =
+  asyncHandler(async (req, res) => {
+    await setNewPassword(resetPasswordSchema.parse(req.body));
+
+    // This browser's old session has just ended with all the others.
+    res.clearCookie("refreshToken", refreshCookieOptions);
+
+    return res
+      .status(200)
+      .json(new ApiResponse("Password changed"));
   });

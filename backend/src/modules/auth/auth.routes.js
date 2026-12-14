@@ -7,6 +7,10 @@ import {
   refresh,
   logout,
   googleLogin,
+  resendVerificationEmail,
+  verifyEmail,
+  forgotPassword,
+  resetPassword,
 } from "./auth.controller.js";
 
 
@@ -30,6 +34,26 @@ router.post(
 router.post(
   "/google",
   googleLogin
+);
+
+router.post(
+  "/resend-verification",
+  resendVerificationEmail
+);
+
+router.post(
+  "/verify-email",
+  verifyEmail
+);
+
+router.post(
+  "/forgot-password",
+  forgotPassword
+);
+
+router.post(
+  "/reset-password",
+  resetPassword
 );
 
 router.get(

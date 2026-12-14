@@ -45,23 +45,15 @@ export const protect =
         });
 
       const user =
-        await User.findById(
-          decoded.id
-        ).select(
+        await User.findOne({
+          _id: decoded.id,
+          // Ending a session stops its access tokens at once.
+          "sessions.id": String(decoded.sid),
+        }).select(
           "-password"
         );
 
       if (!user) {
-        throw new AppError(
-          "User no longer exists",
-          401
-        );
-      }
-
-      if (
-        user.tokensValidAfter &&
-        decoded.iat * 1000 < user.tokensValidAfter.getTime()
-      ) {
         throw new AppError(
           "Session ended. Please sign in again.",
           401
@@ -69,6 +61,7 @@ export const protect =
       }
 
       req.user = user;
+      req.sessionId = decoded.sid;
 
       next();
 

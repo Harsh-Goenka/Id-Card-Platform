@@ -43,6 +43,11 @@ export const apiLimiter = rateLimit({
   message: limitMessage("Too many requests. Please wait a few minutes and try again."),
 });
 
+const ipAndEmailKey = (req) => {
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  return `${ipKey(req)}:${email.slice(0, 254)}`;
+};
+
 /** Wrong passwords for one account from one IP: stops password guessing. */
 const accountAuthLimiter = rateLimit({
   windowMs: minutes(15),
@@ -50,10 +55,7 @@ const accountAuthLimiter = rateLimit({
   standardHeaders: "draft-8",
   legacyHeaders: false,
   skipSuccessfulRequests: true,
-  keyGenerator: (req) => {
-    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
-    return `${ipKey(req)}:${email.slice(0, 254)}`;
-  },
+  keyGenerator: ipAndEmailKey,
   message: limitMessage("Too many attempts. Please wait 15 minutes and try again."),
 });
 
@@ -70,6 +72,29 @@ const ipAuthLimiter = rateLimit({
 
 /** Sign-in and sign-up limits, applied together. */
 export const authLimiter = [ipAuthLimiter, accountAuthLimiter];
+
+/**
+ * Anything that sends an email counts, successful or not, so nobody can fill
+ * a stranger's inbox. The wider limit leaves room for a classroom signing up.
+ */
+export const emailLimiter = [
+  rateLimit({
+    windowMs: minutes(60),
+    limit: 60,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    keyGenerator: ipKey,
+    message: limitMessage("Too many emails requested from this network. Please try again in an hour."),
+  }),
+  rateLimit({
+    windowMs: minutes(60),
+    limit: 5,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    keyGenerator: ipAndEmailKey,
+    message: limitMessage("Too many emails requested. Please check your inbox and spam folder, or try again in an hour."),
+  }),
+];
 
 /**
  * Removes keys that MongoDB treats as operators ($gt, $where…) or paths

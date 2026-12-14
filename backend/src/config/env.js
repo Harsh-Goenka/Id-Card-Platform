@@ -8,6 +8,8 @@ const requiredEnv = [
   "JWT_ACCESS_SECRET",
   "JWT_REFRESH_SECRET",
   "CLIENT_URL",
+  // Without these, nobody could confirm an email or reset a password.
+  ...(process.env.NODE_ENV === "production" ? ["RESEND_API_KEY", "EMAIL_FROM"] : []),
 ];
 
 requiredEnv.forEach((key) => {
@@ -17,6 +19,10 @@ requiredEnv.forEach((key) => {
     );
   }
 });
+
+const origins = process.env.CLIENT_URL.split(",").map((origin) =>
+  origin.trim().replace(/\/$/, "")
+);
 
 const env = {
   PORT: Number(process.env.PORT),
@@ -35,6 +41,16 @@ const env = {
   
   CLIENT_URL:
     process.env.CLIENT_URL,
+
+  // Where links in emails point: the public site if there is one.
+  APP_URL:
+    origins.find((origin) => origin.startsWith("https://")) || origins[0],
+
+  RESEND_API_KEY:
+    process.env.RESEND_API_KEY,
+
+  EMAIL_FROM:
+    process.env.EMAIL_FROM,
 };
 
 export default env;
