@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useState,
@@ -84,17 +85,22 @@ export const AuthProvider = ({ children }) => {
     setUser(userData);
   };
 
+  /** Forgets the session in this browser, when the server has ended it. */
+  const forgetSession = useCallback(() => {
+    localStorage.removeItem("accessToken");
+    setUser(null);
+  }, []);
+
   const signOut = async () => {
     try {
       await logout();
     } finally {
-      localStorage.removeItem("accessToken");
-      setUser(null);
+      forgetSession();
     }
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, waking, login, signOut }}>
+    <AuthContext.Provider value={{ user, loading, waking, login, signOut, forgetSession }}>
       {children}
     </AuthContext.Provider>
   );

@@ -12,6 +12,7 @@ import {
   apiLimiter,
   authLimiter,
   emailLimiter,
+  linkStatusLimiter,
   sanitizeBody,
 } from "./middleware/security.middleware.js";
 
@@ -65,6 +66,7 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api", apiLimiter);
+app.use("/api/auth/link-status", linkStatusLimiter);
 app.use(express.json({ limit: "300kb" }));
 app.use(sanitizeBody);
 app.use(cookieParser());

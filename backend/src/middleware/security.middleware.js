@@ -33,6 +33,21 @@ const accountOrIpKey = (req) => {
   return ipKey(req);
 };
 
+const LINK_STATUS = "/auth/link-status";
+
+/**
+ * "Was the emailed link used yet?" is asked every few seconds, so it has its
+ * own limit: a classroom waiting for emails must not use up the general one.
+ */
+export const linkStatusLimiter = rateLimit({
+  windowMs: minutes(15),
+  limit: 5000,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: ipKey,
+  message: limitMessage("Too many requests. Please wait a few minutes and try again."),
+});
+
 /** General API limit: per account when signed in, otherwise per IP. */
 export const apiLimiter = rateLimit({
   windowMs: minutes(15),
@@ -40,6 +55,7 @@ export const apiLimiter = rateLimit({
   standardHeaders: "draft-8",
   legacyHeaders: false,
   keyGenerator: accountOrIpKey,
+  skip: (req) => req.path === LINK_STATUS,
   message: limitMessage("Too many requests. Please wait a few minutes and try again."),
 });
 

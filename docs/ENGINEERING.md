@@ -241,7 +241,7 @@ the swap, and for one minute the token that was just replaced still gets an acce
 
 | Today | Next step |
 |---|---|
-| Only accounts and sessions have automated tests ([22 of them](../backend/test/auth.test.js)) | Tests for the PDF grid and barcodes, all run by CI on every push |
+| Only accounts and sessions have automated tests ([25 of them](../backend/test/auth.test.js)) | Tests for the PDF grid and barcodes, all run by CI on every push |
 | If the reply to a token refresh is lost on a bad network, that device may have to log in again | Let the browser ask for the same answer twice |
 | Rate limits are kept in one server's memory | A shared Redis store before adding a second server |
 | The free API sleeps when idle, so the first request is slow | The site already wakes it early; a paid instance would fix it |

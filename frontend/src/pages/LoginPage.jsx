@@ -6,7 +6,9 @@ import { useAuth } from "../context/AuthContext";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import AuthShell from "../components/auth/AuthShell";
+import { AuthField } from "../components/auth/AuthParts";
 import CheckInbox from "../components/auth/CheckInbox";
+import useLoginAfterConfirm from "../hooks/useLoginAfterConfirm";
 import GoogleSignInButton, {
   AuthDivider,
 } from "../components/auth/GoogleSignInButton";
@@ -19,7 +21,8 @@ export default function LoginPage() {
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [watch, setWatch] = useState("");
+  const loginAfterConfirm = useLoginAfterConfirm(form, () => setWatch(""));
 
   const handleChange = (e) => {
     setForm({
@@ -41,7 +44,7 @@ export default function LoginPage() {
       });
     } catch (err) {
       if (err.response?.data?.code === "EMAIL_NOT_VERIFIED") {
-        setUnconfirmed(true);
+        setWatch(err.response.data.data.watch);
         return;
       }
 
@@ -59,13 +62,17 @@ export default function LoginPage() {
       title="Welcome back"
       text="Pick up where you left off. Your projects, card designs and the live demo are waiting."
     >
-      {unconfirmed ? (
+      {watch ? (
         <CheckInbox
           title="Confirm your email first"
           justSent={false}
           onResend={() => resendVerification(form.email)}
+          watch={watch}
+          usedTitle="Email confirmed"
+          usedText="Taking you to your dashboard..."
+          onUsed={loginAfterConfirm}
         >
-          Open the link we sent to <strong>{form.email}</strong>, then come back and log in.
+          Open the link we sent to <strong>{form.email}</strong> to open your account.
         </CheckInbox>
       ) : (
       <form
@@ -144,48 +151,27 @@ export default function LoginPage() {
 
   {/* Password */}
 
-  <div className="mt-7">
+  <AuthField
+    label="Password"
+    type="password"
+    name="password"
+    autoComplete="current-password"
+    value={form.password}
+    onChange={handleChange}
+    required
+    placeholder="••••••••"
+    className="mt-7"
+  />
 
-    <label
-      className="mb-2 block text-sm font-medium"
-      style={{
-        color: "var(--heading)",
-      }}
+  <p className="mt-3 text-right text-sm">
+    <Link
+      to="/forgot-password"
+      className="inline-block py-2 font-semibold"
+      style={{ color: "var(--primary)" }}
     >
-      Password
-    </label>
-
-    <input
-      type="password"
-      name="password"
-      value={form.password}
-      onChange={handleChange}
-      required
-      placeholder="••••••••"
-      className="w-full rounded-2xl px-5 py-4 outline-none transition-all duration-300"
-      style={{
-        background: "rgba(255,255,255,.65)",
-        border: "1px solid var(--border)",
-      }}
-      onFocus={(e)=>{
-        e.target.style.borderColor="var(--primary)";
-      }}
-      onBlur={(e)=>{
-        e.target.style.borderColor="var(--border)";
-      }}
-    />
-
-    <p className="mt-3 text-right text-sm">
-      <Link
-        to="/forgot-password"
-        className="inline-block py-2 font-semibold"
-        style={{ color: "var(--primary)" }}
-      >
-        Forgot your password?
-      </Link>
-    </p>
-
-  </div>
+      Forgot your password?
+    </Link>
+  </p>
 
   {/* Button */}
 

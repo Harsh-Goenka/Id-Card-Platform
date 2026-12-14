@@ -5,16 +5,13 @@ import { Link } from "react-router-dom";
 import { register, resendVerification } from "../services/auth.service";
 import { motion } from "framer-motion";
 import AuthShell from "../components/auth/AuthShell";
-import { PasswordRules } from "../components/auth/AuthParts";
+import { AuthField, PasswordRules } from "../components/auth/AuthParts";
 import CheckInbox from "../components/auth/CheckInbox";
+import useLoginAfterConfirm from "../hooks/useLoginAfterConfirm";
 import { checkPassword } from "../utils/passwordRules";
 import GoogleSignInButton, {
   AuthDivider,
 } from "../components/auth/GoogleSignInButton";
-import {
-  Eye,
-  EyeOff,
-} from "lucide-react";
 
 export default function RegisterPage() {
 
@@ -33,18 +30,11 @@ export default function RegisterPage() {
   const [loading, setLoading] =
     useState(false);
 
-  const [showPassword, setShowPassword] =
-    useState(false);
-
-  const [
-    showConfirmPassword,
-    setShowConfirmPassword,
-  ] = useState(false);
-
   const [error, setError] =
     useState("");
 
-  const [sent, setSent] = useState(false);
+  const [watch, setWatch] = useState("");
+  const loginAfterConfirm = useLoginAfterConfirm(form);
 
   const passwordValid =
     checkPassword(form.password).every((rule) => rule.met);
@@ -96,7 +86,7 @@ export default function RegisterPage() {
 
     try {
 
-      await register({
+      const response = await register({
 
         name: form.name,
 
@@ -106,7 +96,7 @@ export default function RegisterPage() {
 
       });
 
-      setSent(true);
+      setWatch(response.data.watch);
 
     } catch (err) {
 
@@ -128,10 +118,14 @@ export default function RegisterPage() {
       title="Your first batch of cards is minutes away"
       text="Every new account comes with a demo project of 24 students, ready to generate."
     >
-      {sent ? (
+      {watch ? (
         <CheckInbox
           title="Check your inbox"
           onResend={() => resendVerification(form.email)}
+          watch={watch}
+          usedTitle="Email confirmed"
+          usedText="Taking you to your dashboard..."
+          onUsed={loginAfterConfirm}
         >
           We sent an email to <strong>{form.email}</strong>. Open the link in it to finish signing up.
         </CheckInbox>
@@ -264,171 +258,31 @@ export default function RegisterPage() {
 
             </div>
 
-            {/* Password */}
-
-            <div className="mt-6">
-
-              <label
-                className="mb-2 block text-sm font-medium"
-                style={{
-                  color:"var(--heading)",
-                }}
-              >
-
-                Password
-
-              </label>
-
-              <div className="relative">
-
-                <input
-
-                  type={
-                    showPassword
-                      ? "text"
-                      : "password"
-                  }
-
-                  name="password"
-
-                  value={form.password}
-
-                  onChange={handleChange}
-
-                  required
-
-                  placeholder="••••••••"
-
-                  className="w-full rounded-2xl px-5 py-4 pr-14 outline-none transition"
-
-                  style={{
-                    background:"rgba(255,255,255,.65)",
-                    border:"1px solid var(--border)",
-                  }}
-
-                />
-
-                <button
-
-                  type="button"
-
-                  onClick={()=>
-                    setShowPassword(
-                      !showPassword
-                    )
-                  }
-
-                  className="absolute right-5 top-1/2 -translate-y-1/2"
-
-                  style={{
-                    color:"var(--muted)",
-                  }}
-
-                >
-
-                  {
-
-                    showPassword
-
-                    ?
-
-                    <EyeOff size={20}/>
-
-                    :
-
-                    <Eye size={20}/>
-
-                  }
-
-                </button>
-
-              </div>
-
-            </div>
+            <AuthField
+              label="Password"
+              type="password"
+              name="password"
+              autoComplete="new-password"
+              maxLength={72}
+              value={form.password}
+              onChange={handleChange}
+              required
+              placeholder="••••••••"
+            />
 
             <PasswordRules password={form.password} />
 
-            {/* Confirm Password */}
-
-            <div className="mt-6">
-
-              <label
-                className="mb-2 block text-sm font-medium"
-                style={{
-                  color:"var(--heading)",
-                }}
-              >
-
-                Confirm Password
-
-              </label>
-
-              <div className="relative">
-
-                <input
-
-                  type={
-                    showConfirmPassword
-                      ? "text"
-                      : "password"
-                  }
-
-                  name="confirmPassword"
-
-                  value={form.confirmPassword}
-
-                  onChange={handleChange}
-
-                  required
-
-                  placeholder="••••••••"
-
-                  className="w-full rounded-2xl px-5 py-4 pr-14 outline-none transition"
-
-                  style={{
-                    background:"rgba(255,255,255,.65)",
-                    border:"1px solid var(--border)",
-                  }}
-
-                />
-
-                <button
-
-                  type="button"
-
-                  onClick={()=> 
-                    setShowConfirmPassword(
-                      !showConfirmPassword
-                    )
-                  }
-
-                  className="absolute right-5 top-1/2 -translate-y-1/2"
-
-                  style={{
-                    color:"var(--muted)",
-                  }}
-
-                >
-
-                  {
-
-                    showConfirmPassword
-
-                    ?
-
-                    <EyeOff size={20}/>
-
-                    :
-
-                    <Eye size={20}/>
-
-                  }
-
-                </button>
-
-              </div>
-
-            </div>
+            <AuthField
+              label="Confirm Password"
+              type="password"
+              name="confirmPassword"
+              autoComplete="new-password"
+              maxLength={72}
+              value={form.confirmPassword}
+              onChange={handleChange}
+              required
+              placeholder="••••••••"
+            />
 
             {/* Button */}
 

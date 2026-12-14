@@ -74,6 +74,7 @@ const me = (token) => call("/me", { method: "GET", token });
 const refresh = (cookie) => call("/refresh", { cookie });
 const login = (email, password = PASSWORD) => call("/login", { body: { email, password } });
 const register = (email, password = PASSWORD) => call("/register", { body: { name: "Shuri", email, password } });
+const used = async (watch) => (await call("/link-status", { body: { watch } })).json.data?.used;
 const settle = () => new Promise((resolve) => setTimeout(resolve, 60));
 const lastEmail = (email) => inbox.filter((item) => item.to[0] === email).at(-1);
 const emailCount = (email) => inbox.filter((item) => item.to[0] === email).length;
@@ -124,7 +125,8 @@ describe("email verification", () => {
     const { email } = await signUp();
     const again = await register(email, "Different#2026");
     const fresh = await register(uniqueEmail());
-    assert.deepEqual([again.status, again.json], [fresh.status, fresh.json]);
+    assert.deepEqual([again.status, again.json.message], [fresh.status, fresh.json.message]);
+    assert.equal(await used(again.json.data.watch), false);
     assert.match(lastEmail(email).subject, /already have/);
     assert.equal((await login(email)).status, 200);
   });
@@ -178,7 +180,8 @@ describe("password reset", () => {
     const known = await call("/forgot-password", { body: { email } });
     const other = await call("/forgot-password", { body: { email: unknown } });
     await settle();
-    assert.deepEqual([known.status, known.json], [other.status, other.json]);
+    assert.deepEqual([known.status, known.json.message], [other.status, other.json.message]);
+    assert.equal(await used(other.json.data.watch), false);
     assert.equal(emailCount(unknown), 0);
   });
 
@@ -207,6 +210,41 @@ describe("password reset", () => {
       statuses.push((await call("/forgot-password", { body: { email } })).status);
     }
     assert.deepEqual(statuses, [202, 202, 202, 202, 202, 429]);
+  });
+});
+
+describe("waiting for a link opened on another device", () => {
+  it("notices a confirmed email, after sign-up and after a refused log-in", async () => {
+    const email = uniqueEmail();
+    const { watch } = (await register(email)).json.data;
+    const early = (await login(email)).json.data.watch;
+    assert.equal(await used(watch), false);
+
+    await call("/verify-email", { body: { token: linkToken(email) } });
+    assert.equal(await used(watch), true);
+    assert.equal(await used(early), true);
+  });
+
+  it("notices a changed password, but not an earlier one", async () => {
+    const { email } = await signUp();
+    const { watch } = (await call("/forgot-password", { body: { email } })).json.data;
+    await settle();
+    assert.equal(await used(watch), false);
+
+    await call("/reset-password", { body: { token: linkToken(email), password: "NewPass#2026" } });
+    assert.equal(await used(watch), true);
+
+    stored(email).passwordResetAt = new Date(Date.now() - 5000);
+    const later = (await call("/forgot-password", { body: { email } })).json.data.watch;
+    assert.equal(await used(later), false);
+  });
+
+  it("can't be used to sign in, and refuses other tokens", async () => {
+    const user = await signUp();
+    const { watch } = (await call("/forgot-password", { body: { email: user.email } })).json.data;
+    assert.equal((await me(watch)).status, 401);
+    assert.equal((await refresh(`refreshToken=${watch}`)).status, 401);
+    assert.equal((await call("/link-status", { body: { watch: user.token } })).status, 400);
   });
 });
 

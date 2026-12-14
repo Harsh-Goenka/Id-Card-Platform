@@ -10,7 +10,12 @@ import {
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from "../../utils/email.js";
-import { generateAccessToken, generateRefreshToken } from "../../utils/jwt.js";
+import {
+  generateAccessToken,
+  generateRefreshToken,
+  generateWatchToken,
+  readWatchToken,
+} from "../../utils/jwt.js";
 import { User } from "./auth.model.js";
 
 const MINUTE = 60 * 1000;
@@ -117,6 +122,25 @@ export const verifyEmail = async (token) => {
   }
 };
 
+/**
+ * Whether an emailed link was used since the page started waiting. Anything
+ * earlier doesn't count, so this can't show that an account already existed.
+ */
+export const isLinkUsed = async (watch) => {
+  let token;
+
+  try {
+    token = readWatchToken(watch);
+  } catch {
+    throw new AppError("This page has waited too long. Please log in.", 400);
+  }
+
+  const user = await User.findOne({ email: token.email });
+  const usedAt = token.purpose === "reset" ? user?.passwordResetAt : user?.emailVerifiedAt;
+
+  return Boolean(usedAt) && usedAt.getTime() >= token.iat * 1000;
+};
+
 /* ----------------------------- Password reset ---------------------------- */
 
 /** Runs after the reply is sent, so timing doesn't reveal who has an account. */
@@ -139,6 +163,7 @@ export const resetPassword = async ({ token, password }) => {
       password: await hashPassword(password),
       // The link arrived in their inbox, which proves the address too.
       emailVerifiedAt: new Date(),
+      passwordResetAt: new Date(),
       sessions: [],
     },
     $unset: { passwordReset: 1, emailVerification: 1 },
@@ -184,7 +209,9 @@ export const loginUser = async ({ email, password }) => {
   }
 
   if (!user.emailVerifiedAt) {
-    throw new AppError("Confirm your email first. The link is in your inbox.", 403, "EMAIL_NOT_VERIFIED");
+    throw new AppError("Confirm your email first. The link is in your inbox.", 403, "EMAIL_NOT_VERIFIED", {
+      watch: generateWatchToken(email, "verify"),
+    });
   }
 
   return startSession(user);

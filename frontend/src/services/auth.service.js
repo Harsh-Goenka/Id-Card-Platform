@@ -94,9 +94,9 @@ export const verifyEmail = (token) =>
 export const forgotPassword = (email) =>
   post("forgot-password", { email });
 
-// Also forgets this browser's access token: a reset ends every session.
-export const resetPassword = async (token, password) => {
-  const result = await post("reset-password", { token, password });
-  localStorage.removeItem("accessToken");
-  return result;
-};
+export const resetPassword = (token, password) =>
+  post("reset-password", { token, password });
+
+/** True once the emailed link was used, on this device or any other. */
+export const isLinkUsed = async (watch) =>
+  (await post("link-status", { watch })).data.used;

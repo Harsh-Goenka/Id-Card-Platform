@@ -2,6 +2,7 @@ import {
   registerSchema,
   loginSchema,
   emailSchema,
+  watchSchema,
   verifyEmailSchema,
   resetPasswordSchema,
 } from "./auth.validation.js";
@@ -13,12 +14,14 @@ import {
   logoutUser,
   resendVerification,
   verifyEmail as confirmEmail,
+  isLinkUsed,
   requestPasswordReset,
   resetPassword as setNewPassword,
   loginWithGoogle,
 } from "./auth.service.js";
 
 import asyncHandler from "../../utils/asyncHandler.js";
+import { generateWatchToken } from "../../utils/jwt.js";
 import ApiResponse from "../../utils/apiResponse.js";
 import {
   refreshCookieOptions,
@@ -36,7 +39,8 @@ export const register =
       .status(202)
       .json(
         new ApiResponse(
-          "Check your inbox to finish signing up"
+          "Check your inbox to finish signing up",
+          { watch: generateWatchToken(validatedData.email, "verify") }
         )
       );
 
@@ -171,11 +175,13 @@ export const googleLogin =
 
 // Answers first and works afterwards: the reply is the same, and takes the
 // same time, whether or not the address has an account.
-const emailLater = (send, message) =>
+const emailLater = (send, purpose, message) =>
   asyncHandler(async (req, res) => {
     const { email } = emailSchema.parse(req.body);
 
-    res.status(202).json(new ApiResponse(message));
+    res.status(202).json(new ApiResponse(message, {
+      watch: generateWatchToken(email, purpose),
+    }));
 
     send(email).catch((error) =>
       console.error(`[${req.requestId}] Email failed:`, error.message)
@@ -184,13 +190,25 @@ const emailLater = (send, message) =>
 
 export const resendVerificationEmail = emailLater(
   resendVerification,
+  "verify",
   "If that account still needs confirming, a new link is on its way"
 );
 
 export const forgotPassword = emailLater(
   requestPasswordReset,
+  "reset",
   "If that address has an account, a reset link is on its way"
 );
+
+// Asked every few seconds by the page that says "check your inbox".
+export const linkStatus =
+  asyncHandler(async (req, res) => {
+    const { watch } = watchSchema.parse(req.body);
+
+    return res
+      .status(200)
+      .json(new ApiResponse("Link status", { used: await isLinkUsed(watch) }));
+  });
 
 export const verifyEmail =
   asyncHandler(async (req, res) => {

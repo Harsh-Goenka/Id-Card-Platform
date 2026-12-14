@@ -199,6 +199,7 @@ All project routes need a signed-in user.
 | `POST` | `/api/auth/register` | Create an account and send the confirmation email |
 | `POST` | `/api/auth/verify-email` | Confirm an address with the emailed token |
 | `POST` | `/api/auth/resend-verification` | Send a new confirmation link |
+| `POST` | `/api/auth/link-status` | Tell the waiting page that an emailed link was used, on any device |
 | `POST` | `/api/auth/forgot-password` | Send a password reset link |
 | `POST` | `/api/auth/reset-password` | Set a new password and sign out everywhere |
 | `POST` | `/api/auth/login` | Sign in with email and password |

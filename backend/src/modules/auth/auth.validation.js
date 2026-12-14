@@ -59,6 +59,8 @@ export const loginSchema = z.object({
 
 export const emailSchema = z.object({ email });
 
+export const watchSchema = z.object({ watch: z.string().max(1000) });
+
 export const verifyEmailSchema = z.object({ token: linkToken });
 
 export const resetPasswordSchema = z.object({

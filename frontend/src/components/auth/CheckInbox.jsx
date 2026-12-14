@@ -1,17 +1,43 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { CircleCheck } from "lucide-react";
+import useLinkUsed from "../../hooks/useLinkUsed";
 import { AuthButton, AuthHeading } from "./AuthParts";
 
 const WAIT_SECONDS = 60;
+// Long enough to read "Email confirmed" before moving on.
+const READ_MS = 1600;
 
 /**
  * "We sent you a link", with a way to ask for another one. The API ignores
  * requests within a minute of the last, so the button waits that long too.
+ * Notices when the link is used, on any device, and then calls `onUsed`.
  */
-export default function CheckInbox({ title, children, onResend, justSent = true }) {
+export default function CheckInbox({
+  title,
+  children,
+  onResend,
+  justSent = true,
+  watch,
+  usedTitle,
+  usedText,
+  onUsed,
+}) {
+  const used = useLinkUsed(watch);
+  const latestOnUsed = useRef(onUsed);
   const [wait, setWait] = useState(justSent ? WAIT_SECONDS : 0);
   const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    latestOnUsed.current = onUsed;
+  }, [onUsed]);
+
+  useEffect(() => {
+    if (!used) return;
+    const timer = setTimeout(() => latestOnUsed.current(), READ_MS);
+    return () => clearTimeout(timer);
+  }, [used]);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -33,11 +59,21 @@ export default function CheckInbox({ title, children, onResend, justSent = true 
     }
   };
 
+  if (used) {
+    return (
+      <div role="status">
+        <CircleCheck size={48} strokeWidth={1.5} className="mb-6" style={{ color: "var(--primary)" }} aria-hidden="true" />
+        <AuthHeading title={usedTitle}>{usedText}</AuthHeading>
+      </div>
+    );
+  }
+
   return (
     <div>
       <AuthHeading title={title}>{children}</AuthHeading>
       <p className="mt-4 leading-8" style={{ color: "var(--muted)" }}>
-        Nothing there after a minute or two? Look in your spam folder.
+        You can open it on any device, and this page will continue by itself. Nothing there after a minute or two?
+        Look in your spam folder.
       </p>
       <AuthButton type="button" onClick={resend} disabled={sending || wait > 0}>
         {sending ? "Sending..." : wait > 0 ? `Send again in ${wait}s` : "Send a new link"}

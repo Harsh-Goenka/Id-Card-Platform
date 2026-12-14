@@ -11,6 +11,7 @@ import {
   verifyEmail,
   forgotPassword,
   resetPassword,
+  linkStatus,
 } from "./auth.controller.js";
 
 
@@ -44,6 +45,11 @@ router.post(
 router.post(
   "/verify-email",
   verifyEmail
+);
+
+router.post(
+  "/link-status",
+  linkStatus
 );
 
 router.post(

@@ -66,6 +66,12 @@ const userSchema = new mongoose.Schema(
 
     passwordReset: emailLink,
 
+    // When a reset link was last used.
+    passwordResetAt: {
+      type: Date,
+      default: null,
+    },
+
     // One entry per signed-in device. `current` and `previous` are SHA-256
     // hashes of its newest refresh token and the one before it.
     sessions: {

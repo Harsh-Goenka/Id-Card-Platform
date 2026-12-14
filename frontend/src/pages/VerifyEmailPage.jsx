@@ -21,7 +21,7 @@ export default function VerifyEmailPage() {
 
     try {
       await verifyEmail(token);
-      toast.success("Email confirmed. You can log in now.");
+      toast.success("Email confirmed. Log in here, or carry on where you signed up.");
       navigate("/login", { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || "Couldn't confirm your email. Check your connection and try again.");

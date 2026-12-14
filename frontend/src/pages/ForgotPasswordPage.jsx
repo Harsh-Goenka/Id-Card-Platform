@@ -1,14 +1,18 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { AuthButton, AuthError, AuthField, AuthHeading } from "../components/auth/AuthParts";
 import AuthShell from "../components/auth/AuthShell";
 import CheckInbox from "../components/auth/CheckInbox";
 import ServerWakeHint from "../components/auth/ServerWakeHint";
+import { useAuth } from "../context/AuthContext";
 import { forgotPassword } from "../services/auth.service";
 
 export default function ForgotPasswordPage() {
+  const navigate = useNavigate();
+  const { forgetSession } = useAuth();
   const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
+  const [watch, setWatch] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -18,8 +22,8 @@ export default function ForgotPasswordPage() {
     setError("");
 
     try {
-      await forgotPassword(email);
-      setSent(true);
+      const response = await forgotPassword(email);
+      setWatch(response.data.watch);
     } catch (err) {
       setError(err.response?.data?.message || "Couldn't send the request. Check your connection and try again.");
     } finally {
@@ -27,10 +31,23 @@ export default function ForgotPasswordPage() {
     }
   };
 
+  const handleUsed = () => {
+    toast.success("Password changed. Log in with the new one.");
+    forgetSession(); // the reset has just ended it
+    navigate("/login", { replace: true });
+  };
+
   return (
     <AuthShell title="It happens to everyone" text="Your projects and card designs stay exactly as you left them.">
-      {sent ? (
-        <CheckInbox title="Check your inbox" onResend={() => forgotPassword(email)}>
+      {watch ? (
+        <CheckInbox
+          title="Check your inbox"
+          onResend={() => forgotPassword(email)}
+          watch={watch}
+          usedTitle="Password changed"
+          usedText="Taking you to the log-in page..."
+          onUsed={handleUsed}
+        >
           If <strong>{email}</strong> has an account, a link to choose a new password is on its way. It works for 1 hour.
         </CheckInbox>
       ) : (

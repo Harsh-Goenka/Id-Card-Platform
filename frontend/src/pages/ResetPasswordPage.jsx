@@ -1,14 +1,17 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { AuthButton, AuthError, AuthField, AuthHeading, PasswordRules } from "../components/auth/AuthParts";
 import AuthShell from "../components/auth/AuthShell";
 import ServerWakeHint from "../components/auth/ServerWakeHint";
+import { useAuth } from "../context/AuthContext";
 import useLinkToken from "../hooks/useLinkToken";
 import { resetPassword } from "../services/auth.service";
 import { checkPassword } from "../utils/passwordRules";
 
 export default function ResetPasswordPage() {
+  const navigate = useNavigate();
+  const { forgetSession } = useAuth();
   const token = useLinkToken();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -34,8 +37,8 @@ export default function ResetPasswordPage() {
     try {
       await resetPassword(token, password);
       toast.success("Password changed. Log in with the new one.");
-      // A full load, so a session that was open in this browser ends too.
-      window.location.replace("/login");
+      forgetSession(); // the reset has just ended it
+      navigate("/login", { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || "Couldn't change the password. Check your connection and try again.");
       setLoading(false);
