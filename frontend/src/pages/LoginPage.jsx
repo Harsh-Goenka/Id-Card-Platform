@@ -1,11 +1,12 @@
 import ServerWakeHint from "../components/auth/ServerWakeHint";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { login as loginService } from "../services/auth.service";
+import { login as loginService, resendVerification } from "../services/auth.service";
 import { useAuth } from "../context/AuthContext";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import AuthShell from "../components/auth/AuthShell";
+import CheckInbox from "../components/auth/CheckInbox";
 import GoogleSignInButton, {
   AuthDivider,
 } from "../components/auth/GoogleSignInButton";
@@ -18,6 +19,7 @@ export default function LoginPage() {
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState(false);
 
   const handleChange = (e) => {
     setForm({
@@ -38,6 +40,11 @@ export default function LoginPage() {
         replace: true,
       });
     } catch (err) {
+      if (err.response?.data?.code === "EMAIL_NOT_VERIFIED") {
+        setUnconfirmed(true);
+        return;
+      }
+
       toast.error(
         err.response?.data?.message ||
         "Login failed"
@@ -52,6 +59,15 @@ export default function LoginPage() {
       title="Welcome back"
       text="Pick up where you left off. Your projects, card designs and the live demo are waiting."
     >
+      {unconfirmed ? (
+        <CheckInbox
+          title="Confirm your email first"
+          justSent={false}
+          onResend={() => resendVerification(form.email)}
+        >
+          Open the link we sent to <strong>{form.email}</strong>, then come back and log in.
+        </CheckInbox>
+      ) : (
       <form
   onSubmit={handleSubmit}
   className="flex flex-col"
@@ -159,6 +175,16 @@ export default function LoginPage() {
       }}
     />
 
+    <p className="mt-3 text-right text-sm">
+      <Link
+        to="/forgot-password"
+        className="inline-block py-2 font-semibold"
+        style={{ color: "var(--primary)" }}
+      >
+        Forgot your password?
+      </Link>
+    </p>
+
   </div>
 
   {/* Button */}
@@ -169,7 +195,7 @@ export default function LoginPage() {
 
     type="submit"
 
-    className="mt-10 rounded-2xl py-4 text-white font-medium"
+    className="mt-6 rounded-2xl py-4 text-white font-medium"
 
     style={{
       background:"var(--primary)",
@@ -232,6 +258,7 @@ export default function LoginPage() {
   </div>
 
 </form>
+      )}
     </AuthShell>
   );
 }

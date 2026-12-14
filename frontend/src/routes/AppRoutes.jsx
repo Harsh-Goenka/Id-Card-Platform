@@ -7,6 +7,9 @@ import {
 import LandingPage from "../pages/LandingPage";
 import LoginPage from "../pages/LoginPage";
 import RegisterPage from "../pages/RegisterPage";
+import ForgotPasswordPage from "../pages/ForgotPasswordPage";
+import ResetPasswordPage from "../pages/ResetPasswordPage";
+import VerifyEmailPage from "../pages/VerifyEmailPage";
 import DashboardPage from "../pages/DashboardPage";
 // The editor (canvas, renderer, generator) loads only when it is opened.
 const ProjectEditorPage = lazy(() => import("../pages/ProjectEditorPage"));
@@ -42,6 +45,19 @@ const router = createBrowserRouter([
         <RegisterPage />
       </PublicRoute>
     ),
+  },
+  // Links from emails open these, so they work signed in or out.
+  {
+    path: "/verify-email",
+    element: <VerifyEmailPage />,
+  },
+  {
+    path: "/forgot-password",
+    element: <ForgotPasswordPage />,
+  },
+  {
+    path: "/reset-password",
+    element: <ResetPasswordPage />,
   },
   {
     path: "/dashboard",

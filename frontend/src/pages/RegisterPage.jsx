@@ -1,11 +1,13 @@
 import ServerWakeHint from "../components/auth/ServerWakeHint";
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { toast } from "sonner";
-import { register } from "../services/auth.service";
+import { Link } from "react-router-dom";
+import { register, resendVerification } from "../services/auth.service";
 import { motion } from "framer-motion";
 import AuthShell from "../components/auth/AuthShell";
+import { PasswordRules } from "../components/auth/AuthParts";
+import CheckInbox from "../components/auth/CheckInbox";
+import { checkPassword } from "../utils/passwordRules";
 import GoogleSignInButton, {
   AuthDivider,
 } from "../components/auth/GoogleSignInButton";
@@ -15,8 +17,6 @@ import {
 } from "lucide-react";
 
 export default function RegisterPage() {
-
-  const navigate = useNavigate();
 
   const [form, setForm] = useState({
 
@@ -44,20 +44,10 @@ export default function RegisterPage() {
   const [error, setError] =
     useState("");
 
-  const passwordRules = {
-    minLength: form.password.length >= 8,
-    uppercase: /[A-Z]/.test(form.password),
-    lowercase: /[a-z]/.test(form.password),
-    number: /[0-9]/.test(form.password),
-    special: /[^A-Za-z0-9]/.test(form.password),
-  };
+  const [sent, setSent] = useState(false);
 
   const passwordValid =
-    passwordRules.minLength &&
-    passwordRules.uppercase &&
-    passwordRules.lowercase &&
-    passwordRules.number &&
-    passwordRules.special;
+    checkPassword(form.password).every((rule) => rule.met);
 
   const handleChange = (e) => {
 
@@ -116,13 +106,7 @@ export default function RegisterPage() {
 
       });
 
-      toast.success(
-        "Account created successfully!"
-      );
-
-      navigate("/login", {
-        replace: true,
-      });
+      setSent(true);
 
     } catch (err) {
 
@@ -144,6 +128,14 @@ export default function RegisterPage() {
       title="Your first batch of cards is minutes away"
       text="Every new account comes with a demo project of 24 students, ready to generate."
     >
+      {sent ? (
+        <CheckInbox
+          title="Check your inbox"
+          onResend={() => resendVerification(form.email)}
+        >
+          We sent an email to <strong>{form.email}</strong>. Open the link in it to finish signing up.
+        </CheckInbox>
+      ) : (
       <form
             onSubmit={handleSubmit}
             className="flex flex-col"
@@ -354,65 +346,7 @@ export default function RegisterPage() {
 
             </div>
 
-            {/* Password Requirements */}
-
-            <div className="mt-3 space-y-1.5 text-sm">
-
-              <p style={{ color: "var(--muted)" }}>
-                Password must contain:
-              </p>
-
-              <p style={{
-                color: passwordRules.minLength
-                  ? "#15803D"
-                  : "var(--muted)"
-              }}>
-
-                {passwordRules.minLength ? "✓" : "○"} At least 8 characters
-
-              </p>
-
-              <p style={{
-                color: passwordRules.uppercase
-                  ? "#15803D"
-                  : "var(--muted)"
-              }}>
-
-                {passwordRules.uppercase ? "✓" : "○"} One uppercase letter
-
-              </p>
-
-              <p style={{
-                color: passwordRules.lowercase
-                  ? "#15803D"
-                  : "var(--muted)"
-              }}>
-
-                {passwordRules.lowercase ? "✓" : "○"} One lowercase letter
-
-              </p>
-
-              <p style={{
-                color: passwordRules.number
-                  ? "#15803D"
-                  : "var(--muted)"
-              }}>
-
-                {passwordRules.number ? "✓" : "○"} One number
-
-              </p>
-
-              <p style={{
-                color: passwordRules.special
-                  ? "#15803D"
-                  : "var(--muted)"
-              }}>
-
-                {passwordRules.special ? "✓" : "○"} One special character
-
-              </p>
-
-            </div>
+            <PasswordRules password={form.password} />
 
             {/* Confirm Password */}
 
@@ -568,6 +502,7 @@ export default function RegisterPage() {
             </div>
 
           </form>
+      )}
     </AuthShell>
   );
 

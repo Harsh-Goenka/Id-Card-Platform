@@ -81,3 +81,22 @@ export const googleLogin =
 
     return response.data;
 };
+
+const post = async (path, body) =>
+  (await api.post(`/auth/${path}`, body)).data;
+
+export const resendVerification = (email) =>
+  post("resend-verification", { email });
+
+export const verifyEmail = (token) =>
+  post("verify-email", { token });
+
+export const forgotPassword = (email) =>
+  post("forgot-password", { email });
+
+// Also forgets this browser's access token: a reset ends every session.
+export const resetPassword = async (token, password) => {
+  const result = await post("reset-password", { token, password });
+  localStorage.removeItem("accessToken");
+  return result;
+};

@@ -16,6 +16,9 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Pages that work without signing in: an ended session never leaves them.
+const PUBLIC_PAGES = ["/", "/login", "/register", "/privacy", "/verify-email", "/forgot-password", "/reset-password"];
+
 // One refresh at a time: requests that fail together wait for the same one.
 let refreshing = null;
 
@@ -65,7 +68,7 @@ api.interceptors.response.use(
       if (refreshError.response?.status === 401) {
         localStorage.removeItem("accessToken");
 
-        if (!["/login", "/register", "/"].includes(window.location.pathname)) {
+        if (!PUBLIC_PAGES.includes(window.location.pathname)) {
           window.location.assign("/login");
         }
       }

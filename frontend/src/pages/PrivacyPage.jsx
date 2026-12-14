@@ -13,9 +13,9 @@ const SECTIONS = [
   {
     title: "How we use it",
     body: [
-      "Only to provide Card Engine: signing you in and saving your card designs.",
+      "Only to provide Card Engine: signing you in and saving your card designs. We email you only to confirm your address or reset your password.",
       "Spreadsheets, photos and templates stay on your device. They are read and turned into cards inside your browser and are never uploaded to our servers.",
-      "We do not sell your data, show ads, or share it with third parties, except the hosting providers that run the service.",
+      "We do not sell your data, show ads, or share it with third parties, except the hosting and email providers that run the service.",
     ],
   },
   {
@@ -63,7 +63,7 @@ export default function PrivacyPage() {
         </h1>
 
         <p className="mt-3 text-sm" style={{ color: "var(--muted)" }}>
-          Last updated: 13 December 2026
+          Last updated: 14 December 2026
         </p>
 
         <p className="mt-8 leading-8" style={{ color: "var(--text)" }}>
