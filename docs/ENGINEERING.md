@@ -171,6 +171,7 @@ cardholder photos and no spreadsheet rows. The rest is defence in layers.
 |---|---|
 | **Password guessing** | bcrypt at cost 12. Every 15 minutes, a network gets 10 failed tries per account and 100 in total |
 | **Finding out who has an account** | An unknown email and a wrong password get the same message, and a dummy hash check evens out the timing |
+| **Claiming someone else's email first** | Signing in with Google proves who owns the address, so an older password on that account is removed and its sessions end |
 | **Stolen database** | Passwords are hashed, and refresh tokens are stored only as SHA-256 hashes |
 | **Cross-site scripting (XSS)** | React escapes output. A strict Content Security Policy allows scripts from this site and Google sign-in only |
 | **Cross-site request forgery (CSRF)** | The refresh cookie is `HttpOnly`, `Secure`, `SameSite=Lax` and limited to `/api/auth` |
@@ -224,12 +225,17 @@ a temporary check, found three proxies in front of the app, set the trust level 
 people are now counted by account, so a whole classroom on one connection does not share a limit. *Security settings have
 to be checked where they run.*
 
+**The save that said "Saved" too early.** Autosave sent the layout, then marked everything as saved. If you moved a box
+while that request was still travelling, the new position was marked as saved too, but it was never sent. Now every edit
+raises a counter, and a save only counts for the number it sent, so it keeps going until the server has the newest
+version. *One true-or-false flag cannot describe two things happening at once.*
+
 ## 11. Limits, and what comes next
 
 | Today | Next step |
 |---|---|
 | Testing is manual | Unit tests for the PDF grid, barcodes and token refresh, run by CI on every push |
-| Emails are not verified at sign-up | A verification link |
+| Emails are not verified at sign-up, and a password cannot be reset | Email sending, for a verification link and a reset link |
 | Refresh tokens live 7 days without rotating | Rotate on each use, so a stolen one is detected |
 | Rate limits are kept in one server's memory | A shared Redis store before adding a second server |
 | The free API sleeps when idle, so the first request is slow | The site already wakes it early; a paid instance would fix it |
