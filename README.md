@@ -8,6 +8,8 @@ Upload a spreadsheet and a folder of photos, place a few boxes on your card,
 and Card Engine makes a print-ready card for every row: one JPEG each, plus a PDF of printable sheets.
 
 [**Try it live → cardengine.site**](https://www.cardengine.site)
+&nbsp;&nbsp;|&nbsp;&nbsp;
+[**Read the engineering design document**](docs/ENGINEERING.md)
 
 ![React](https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react&logoColor=61DAFB)
 ![Vite](https://img.shields.io/badge/Vite-1F1F1F?style=flat-square&logo=vite&logoColor=FFD62E)
@@ -123,6 +125,9 @@ cookies, Google Identity sign-in, Helmet, CORS, express-rate-limit (per account 
 ---
 
 ## Decisions worth explaining
+
+> The [engineering design document](docs/ENGINEERING.md) covers these in depth: architecture diagrams, trade-offs,
+> security, benchmarks and what broke along the way.
 
 **Rendering in the browser, not on the server.** The first version rendered cards with worker threads on the server.
 It meant uploading every photo, paying for CPU, and waiting in a queue. Moving rendering into the browser made it faster
