@@ -58,6 +58,16 @@ export const protect =
         );
       }
 
+      if (
+        user.tokensValidAfter &&
+        decoded.iat * 1000 < user.tokensValidAfter.getTime()
+      ) {
+        throw new AppError(
+          "Session ended. Please sign in again.",
+          401
+        );
+      }
+
       req.user = user;
 
       next();

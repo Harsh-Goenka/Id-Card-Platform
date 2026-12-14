@@ -112,6 +112,10 @@ const DUMMY_HASH = "$2b$12$zj/CNR0fVU30aekXbYKsROXwldUt2NZwgzaQQJ7ozA/GxDRSls6Ye
 const hashToken = (token) =>
   crypto.createHash("sha256").update(token).digest("hex");
 
+// JWT issue times are whole seconds, so compare against whole seconds.
+const startOfSecond = () =>
+  new Date(Math.floor(Date.now() / 1000) * 1000);
+
 const issueSession = async (user) => {
 
   const accessToken =
@@ -234,6 +238,15 @@ export const loginWithGoogle =
 
       if (!user.avatar && payload.picture) {
         user.avatar = payload.picture;
+      }
+
+      // Sign-up doesn't verify emails, so whoever set this password may not
+      // own the address. Google has just proved who does: drop the password
+      // and end every session opened with it.
+      if (user.password) {
+        user.password = null;
+        user.refreshTokens = [];
+        user.tokensValidAfter = startOfSecond();
       }
 
     } else {

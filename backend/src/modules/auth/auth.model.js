@@ -59,6 +59,12 @@ const userSchema = new mongoose.Schema(
       select: false,
     },
 
+    // Access tokens issued before this moment are refused.
+    tokensValidAfter: {
+      type: Date,
+      default: null,
+    },
+
     // Set once the account has been given its sample project.
     sampleProvisioned: {
       type: Boolean,
