@@ -6,10 +6,17 @@ import AuthShell from "../components/auth/AuthShell";
 import ServerWakeHint from "../components/auth/ServerWakeHint";
 import useLinkToken from "../hooks/useLinkToken";
 import { verifyEmail } from "../services/auth.service";
+import { errorMessage } from "../utils/errorMessage";
 
+/** Starts afresh when another link is opened in the same tab. */
 export default function VerifyEmailPage() {
-  const navigate = useNavigate();
   const token = useLinkToken();
+
+  return <VerifyEmail key={token} token={token} />;
+}
+
+function VerifyEmail({ token }) {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(token ? "" : "This link is not complete. Open it from the email again.");
 
@@ -20,11 +27,11 @@ export default function VerifyEmailPage() {
     setError("");
 
     try {
-      await verifyEmail(token);
+      const response = await verifyEmail(token);
       toast.success("Email confirmed. Log in here, or carry on where you signed up.");
-      navigate("/login", { replace: true });
+      navigate("/login", { replace: true, state: { email: response.data.email } });
     } catch (err) {
-      setError(err.response?.data?.message || "Couldn't confirm your email. Check your connection and try again.");
+      setError(errorMessage(err, "Couldn't confirm your email. Please try again."));
       setLoading(false);
     }
   };

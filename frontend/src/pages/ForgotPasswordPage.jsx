@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { AuthButton, AuthError, AuthField, AuthHeading } from "../components/auth/AuthParts";
 import AuthShell from "../components/auth/AuthShell";
@@ -7,11 +7,13 @@ import CheckInbox from "../components/auth/CheckInbox";
 import ServerWakeHint from "../components/auth/ServerWakeHint";
 import { useAuth } from "../context/AuthContext";
 import { forgotPassword } from "../services/auth.service";
+import { errorMessage } from "../utils/errorMessage";
 
 export default function ForgotPasswordPage() {
   const navigate = useNavigate();
-  const { forgetSession } = useAuth();
-  const [email, setEmail] = useState("");
+  const { state } = useLocation();
+  const { checkSession } = useAuth();
+  const [email, setEmail] = useState(state?.email || "");
   const [watch, setWatch] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -25,16 +27,22 @@ export default function ForgotPasswordPage() {
       const response = await forgotPassword(email);
       setWatch(response.data.watch);
     } catch (err) {
-      setError(err.response?.data?.message || "Couldn't send the request. Check your connection and try again.");
+      setError(errorMessage(err, "Couldn't send the request. Please try again."));
     } finally {
       setLoading(false);
     }
   };
 
-  const handleUsed = () => {
+  const handleUsed = async () => {
+    // The reset ended every session, but they may already have logged in
+    // again in another tab. Ask, so that this tab never signs that one out.
+    if (await checkSession()) {
+      navigate("/dashboard", { replace: true });
+      return;
+    }
+
     toast.success("Password changed. Log in with the new one.");
-    forgetSession(); // the reset has just ended it
-    navigate("/login", { replace: true });
+    navigate("/login", { replace: true, state: { email } });
   };
 
   return (
@@ -45,8 +53,10 @@ export default function ForgotPasswordPage() {
           onResend={() => forgotPassword(email)}
           watch={watch}
           usedTitle="Password changed"
-          usedText="Taking you to the log-in page..."
+          usedText="One moment..."
           onUsed={handleUsed}
+          onBack={() => setWatch("")}
+          loginEmail={email}
         >
           If <strong>{email}</strong> has an account, a link to choose a new password is on its way. It works for 1 hour.
         </CheckInbox>
@@ -70,7 +80,7 @@ export default function ForgotPasswordPage() {
           </AuthButton>
           <ServerWakeHint active={loading} />
           <p className="mt-8 text-center">
-            <Link to="/login" className="font-semibold" style={{ color: "var(--primary)" }}>
+            <Link to="/login" state={{ email }} className="font-semibold" style={{ color: "var(--primary)" }}>
               Back to log in
             </Link>
           </p>

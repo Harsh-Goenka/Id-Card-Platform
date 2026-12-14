@@ -1,4 +1,5 @@
 import axios from "axios";
+import { loginPath } from "../utils/nextPage";
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL + "/api",
@@ -57,6 +58,7 @@ api.interceptors.response.use(
     }
 
     original._retry = true;
+    const usedToken = localStorage.getItem("accessToken");
 
     try {
       const accessToken = await refreshAccessToken();
@@ -66,10 +68,17 @@ api.interceptors.response.use(
       // Only a rejected refresh token means the session is over; a network
       // problem leaves the user signed in.
       if (refreshError.response?.status === 401) {
+        const newerToken = localStorage.getItem("accessToken");
+
+        // Another tab logged in meanwhile: use its session, don't delete it.
+        if (newerToken && newerToken !== usedToken) {
+          return api(original);
+        }
+
         localStorage.removeItem("accessToken");
 
         if (!PUBLIC_PAGES.includes(window.location.pathname)) {
-          window.location.assign("/login");
+          window.location.assign(loginPath(window.location.pathname));
         }
       }
 

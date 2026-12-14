@@ -13,7 +13,7 @@ const SECTIONS = [
   {
     title: "How we use it",
     body: [
-      "Only to provide Card Engine: signing you in and saving your card designs. We email you only to confirm your address or reset your password.",
+      "Only to provide Card Engine: signing you in and saving your card designs. We email you only to confirm your address, reset your password, or tell you that it was changed.",
       "Spreadsheets, photos and templates stay on your device. They are read and turned into cards inside your browser and are never uploaded to our servers.",
       "We do not sell your data, show ads, or share it with third parties, except the hosting and email providers that run the service.",
     ],

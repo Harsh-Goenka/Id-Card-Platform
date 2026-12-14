@@ -214,21 +214,21 @@ export const verifyEmail =
   asyncHandler(async (req, res) => {
     const { token } = verifyEmailSchema.parse(req.body);
 
-    await confirmEmail(token);
+    const email = await confirmEmail(token);
 
     return res
       .status(200)
-      .json(new ApiResponse("Email confirmed"));
+      .json(new ApiResponse("Email confirmed", { email }));
   });
 
 export const resetPassword =
   asyncHandler(async (req, res) => {
-    await setNewPassword(resetPasswordSchema.parse(req.body));
+    const email = await setNewPassword(resetPasswordSchema.parse(req.body));
 
     // This browser's old session has just ended with all the others.
     res.clearCookie("refreshToken", refreshCookieOptions);
 
     return res
       .status(200)
-      .json(new ApiResponse("Password changed"));
+      .json(new ApiResponse("Password changed", { email }));
   });

@@ -1,18 +1,25 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { AuthButton, AuthError, AuthField, AuthHeading, PasswordRules } from "../components/auth/AuthParts";
+import { AuthButton, AuthError, AuthField, AuthHeading, ConfirmPassword, PasswordRules } from "../components/auth/AuthParts";
 import AuthShell from "../components/auth/AuthShell";
 import ServerWakeHint from "../components/auth/ServerWakeHint";
 import { useAuth } from "../context/AuthContext";
 import useLinkToken from "../hooks/useLinkToken";
 import { resetPassword } from "../services/auth.service";
+import { errorMessage } from "../utils/errorMessage";
 import { checkPassword } from "../utils/passwordRules";
 
+/** Starts afresh when another link is opened in the same tab. */
 export default function ResetPasswordPage() {
+  const token = useLinkToken();
+
+  return <ResetPassword key={token} token={token} />;
+}
+
+function ResetPassword({ token }) {
   const navigate = useNavigate();
   const { forgetSession } = useAuth();
-  const token = useLinkToken();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -35,12 +42,12 @@ export default function ResetPasswordPage() {
     setError("");
 
     try {
-      await resetPassword(token, password);
+      const response = await resetPassword(token, password);
       toast.success("Password changed. Log in with the new one.");
       forgetSession(); // the reset has just ended it
-      navigate("/login", { replace: true });
+      navigate("/login", { replace: true, state: { email: response.data.email } });
     } catch (err) {
-      setError(err.response?.data?.message || "Couldn't change the password. Check your connection and try again.");
+      setError(errorMessage(err, "Couldn't change the password. Please try again."));
       setLoading(false);
     }
   };
@@ -63,12 +70,9 @@ export default function ResetPasswordPage() {
               className="mt-10"
             />
             <PasswordRules password={password} />
-            <AuthField
+            <ConfirmPassword
               label="Confirm New Password"
-              type="password"
-              autoComplete="new-password"
-              required
-              maxLength={72}
+              password={password}
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
             />

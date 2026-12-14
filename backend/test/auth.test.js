@@ -121,14 +121,21 @@ describe("email verification", () => {
     assert.equal((await call("/verify-email", { body: { token: linkToken(email) } })).status, 400);
   });
 
-  it("gives the same answer for an address that already has an account", async () => {
+  it("refuses an address that already has an account, and leaves it alone", async () => {
     const { email } = await signUp();
-    const again = await register(email, "Different#2026");
-    const fresh = await register(uniqueEmail());
-    assert.deepEqual([again.status, again.json.message], [fresh.status, fresh.json.message]);
-    assert.equal(await used(again.json.data.watch), false);
-    assert.match(lastEmail(email).subject, /already have/);
+    const sent = emailCount(email);
+    const again = await register(email.toUpperCase(), "Different#2026");
+    assert.deepEqual([again.status, again.json.code], [409, "EMAIL_TAKEN"]);
+    assert.equal(emailCount(email), sent);
     assert.equal((await login(email)).status, 200);
+  });
+
+  it("refuses an address that signed up with Google", async () => {
+    const email = uniqueEmail();
+    const google = googleSays(email);
+    await call("/google", { body: { credential: "x" } });
+    google.mock.restore();
+    assert.equal((await register(email)).json.code, "EMAIL_TAKEN");
   });
 
   it("cancels the earlier link when someone signs up again", async () => {
@@ -172,6 +179,19 @@ describe("password reset", () => {
     assert.equal((await refresh(user.cookie)).status, 401);
     assert.equal((await login(user.email)).status, 401);
     assert.equal((await login(user.email, "NewPass#2026")).status, 200);
+  });
+
+  it("refuses the current password without using up the link, then tells the owner", async () => {
+    const { email } = await signUp();
+    await call("/forgot-password", { body: { email } });
+    await settle();
+    const token = linkToken(email);
+
+    assert.equal((await call("/reset-password", { body: { token, password: PASSWORD } })).status, 400);
+    const changed = await call("/reset-password", { body: { token, password: "NewPass#2026" } });
+    await settle();
+    assert.deepEqual([changed.status, changed.json.data.email], [200, email]);
+    assert.match(lastEmail(email).subject, /was changed/);
   });
 
   it("answers the same for an unknown address, and sends nothing", async () => {

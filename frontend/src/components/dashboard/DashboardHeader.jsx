@@ -1,12 +1,28 @@
+import { useState } from "react";
 import { LogOut } from "lucide-react";
+import { toast } from "sonner";
 
 import { useAuth } from "../../context/AuthContext";
+import { errorMessage } from "../../utils/errorMessage";
 import { Logo } from "../Navbar";
 
 const greetingFor = (hour) => (hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening");
 
 export default function DashboardHeader() {
   const { user, signOut } = useAuth();
+  const [leaving, setLeaving] = useState(false);
+
+  const handleSignOut = async () => {
+    setLeaving(true);
+
+    try {
+      await signOut();
+    } catch (error) {
+      toast.error(`You're still logged in. ${errorMessage(error)}`);
+      setLeaving(false);
+    }
+  };
+
   const greeting = greetingFor(new Date().getHours());
 
   return (
@@ -24,9 +40,9 @@ export default function DashboardHeader() {
               {user?.name}
             </span>
           </p>
-          <button type="button" onClick={signOut} className="btn btn-outline" aria-label="Log out">
+          <button type="button" onClick={handleSignOut} disabled={leaving} className="btn btn-outline" aria-label="Log out">
             <LogOut size={16} aria-hidden="true" />
-            <span className="hidden sm:inline">Log out</span>
+            <span className="hidden sm:inline">{leaving ? "Logging out..." : "Log out"}</span>
           </button>
         </div>
       </div>

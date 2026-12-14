@@ -6,7 +6,7 @@ import { OAuth2Client } from "google-auth-library";
 import env from "../../config/env.js";
 import AppError from "../../utils/AppError.js";
 import {
-  sendAccountExistsEmail,
+  sendPasswordChangedEmail,
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from "../../utils/email.js";
@@ -70,28 +70,25 @@ const validLink = (field, token) => ({
 /* -------------------------------- Sign-up -------------------------------- */
 
 /**
- * Always ends in "check your inbox", whether or not the address already has an
- * account, so this form can't be used to find out who has one.
+ * Says openly when an address already has an account: a clear answer is worth
+ * more here than hiding it, and the email limits stop bulk checking.
  */
 export const registerUser = async ({ name, email, password }) => {
-  const hashedPassword = await hashPassword(password);
   const existing = await User.findOne({ email });
-  let send;
 
   if (existing?.emailVerifiedAt || existing?.googleId) {
-    send = () => sendAccountExistsEmail(email);
-  } else {
-    // Nobody has proved they own this address yet, so the newest sign-up wins
-    // and every earlier link stops working.
-    const { token, stored } = createLink(VERIFY_LINK_LIFE);
-    const user = existing || new User({ email });
-    user.set({ name, password: hashedPassword, emailVerification: stored, sessions: [] });
-    await user.save();
-    send = () => sendVerificationEmail(email, token);
+    throw new AppError("This email already has an account.", 409, "EMAIL_TAKEN");
   }
 
+  // Nobody has proved they own this address yet, so the newest sign-up wins
+  // and every earlier link stops working.
+  const { token, stored } = createLink(VERIFY_LINK_LIFE);
+  const user = existing || new User({ email });
+  user.set({ name, password: await hashPassword(password), emailVerification: stored, sessions: [] });
+  await user.save();
+
   try {
-    await send();
+    await sendVerificationEmail(email, token);
   } catch (error) {
     console.error("Sign-up email failed:", error.message);
     throw new AppError("We couldn't send the email. Please try again in a few minutes.", 503);
@@ -111,6 +108,7 @@ export const resendVerification = async (email) => {
   await sendVerificationEmail(email, token);
 };
 
+/** Returns the address, so the log-in form can be filled in. */
 export const verifyEmail = async (token) => {
   const user = await User.findOneAndUpdate(validLink("emailVerification", token), {
     $set: { emailVerifiedAt: new Date() },
@@ -120,6 +118,8 @@ export const verifyEmail = async (token) => {
   if (!user) {
     throw new AppError("This link has expired or was already used. Log in to get a new one.", 400);
   }
+
+  return user.email;
 };
 
 /**
@@ -156,8 +156,15 @@ export const requestPasswordReset = async (email) => {
   await sendPasswordResetEmail(email, token);
 };
 
-/** Sets a new password and signs the account out everywhere. */
+/** Sets a new password, signs the account out everywhere and returns its email. */
 export const resetPassword = async ({ token, password }) => {
+  const owner = await User.findOne(validLink("passwordReset", token));
+
+  // Checked before the link is used up, so they can pick another password.
+  if (owner?.password && (await bcrypt.compare(password, owner.password))) {
+    throw new AppError("That's your current password. Choose a different one, or log in with it.", 400);
+  }
+
   const user = await User.findOneAndUpdate(validLink("passwordReset", token), {
     $set: {
       password: await hashPassword(password),
@@ -172,6 +179,13 @@ export const resetPassword = async ({ token, password }) => {
   if (!user) {
     throw new AppError("This link has expired or was already used. Ask for a new one.", 400);
   }
+
+  // Tells the owner, in case it wasn't them. The change stands if this fails.
+  sendPasswordChangedEmail(user.email).catch((error) =>
+    console.error("Password change email failed:", error.message)
+  );
+
+  return user.email;
 };
 
 /* -------------------------------- Sessions ------------------------------- */

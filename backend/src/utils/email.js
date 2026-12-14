@@ -72,13 +72,13 @@ export const sendPasswordResetEmail = (to, token) =>
     footer: "The link works once, for 1 hour. If you didn't ask for this, ignore this email. Your password stays the same.",
   });
 
-export const sendAccountExistsEmail = (to) =>
+export const sendPasswordChangedEmail = (to) =>
   sendEmail({
     to,
-    subject: "You already have a Card Engine account",
-    heading: "You already have an account",
-    body: "Someone tried to create a Card Engine account with this address, but you already have one. Log in with your password or with Google. If you forgot the password, you can reset it from the log-in page.",
-    action: "Log in",
-    link: pageLink("login"),
-    footer: "If this wasn't you, you can ignore this email. Nothing has changed.",
+    subject: "Your Card Engine password was changed",
+    heading: "Your password was changed",
+    body: "The password for your Card Engine account was just changed, and every device was signed out. If that was you, there is nothing to do.",
+    action: "It wasn't me",
+    link: pageLink("forgot-password"),
+    footer: "If it wasn't you, use the button to set a new password straight away, and change your email password too: the change was made from a link in your inbox.",
   });

@@ -1,57 +1,46 @@
-import ServerWakeHint from "../components/auth/ServerWakeHint";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { login as loginService, resendVerification } from "../services/auth.service";
-import { useAuth } from "../context/AuthContext";
+import { Link, useLocation } from "react-router-dom";
 import { toast } from "sonner";
-import { motion } from "framer-motion";
+import { AuthButton, AuthError, AuthField, AuthHeading } from "../components/auth/AuthParts";
 import AuthShell from "../components/auth/AuthShell";
-import { AuthField } from "../components/auth/AuthParts";
 import CheckInbox from "../components/auth/CheckInbox";
+import GoogleSignInButton, { AuthDivider } from "../components/auth/GoogleSignInButton";
+import ServerWakeHint from "../components/auth/ServerWakeHint";
+import { useAuth } from "../context/AuthContext";
 import useLoginAfterConfirm from "../hooks/useLoginAfterConfirm";
-import GoogleSignInButton, {
-  AuthDivider,
-} from "../components/auth/GoogleSignInButton";
+import { login as loginService, resendVerification } from "../services/auth.service";
+import { errorMessage } from "../utils/errorMessage";
+
 export default function LoginPage() {
-  const navigate = useNavigate();
   const { login } = useAuth();
-  const [form, setForm] = useState({
-    email: "",
-    password: "",
-  });
+  const { state, search } = useLocation();
+  const [form, setForm] = useState({ email: state?.email || "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [watch, setWatch] = useState("");
-  const loginAfterConfirm = useLoginAfterConfirm(form, () => setWatch(""));
+  const backToForm = () => setWatch("");
+  const loginAfterConfirm = useLoginAfterConfirm(form, backToForm);
 
-  const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
+  const handleChange = (event) => {
+    setForm({ ...form, [event.target.name]: event.target.value });
+    setError("");
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setLoading(true);
     setError("");
+
     try {
       const response = await loginService(form);
-      login(response.data.user);
       toast.success("Welcome back!");
-      navigate("/dashboard", {
-        replace: true,
-      });
+      login(response.data.user); // PublicRoute then opens the right page
     } catch (err) {
       if (err.response?.data?.code === "EMAIL_NOT_VERIFIED") {
         setWatch(err.response.data.data.watch);
-        return;
+      } else {
+        setError(errorMessage(err, "Couldn't log you in. Please try again."));
       }
-
-      toast.error(
-        err.response?.data?.message ||
-        "Login failed"
-      );
     } finally {
       setLoading(false);
     }
@@ -71,179 +60,67 @@ export default function LoginPage() {
           usedTitle="Email confirmed"
           usedText="Taking you to your dashboard..."
           onUsed={loginAfterConfirm}
+          onBack={backToForm}
+          backLabel="Back to log in"
         >
           Open the link we sent to <strong>{form.email}</strong> to open your account.
         </CheckInbox>
       ) : (
-      <form
-  onSubmit={handleSubmit}
-  className="flex flex-col"
->
-
-  <h2
-    className="text-3xl font-semibold sm:text-4xl"
-    style={{
-      color: "var(--heading)",
-    }}
-  >
-    Log in to Card Engine
-  </h2>
-
-  <p
-    className="mt-5 leading-8"
-    style={{
-      color: "var(--muted)",
-    }}
-  >
-    Enter your credentials to continue managing
-    projects and generating ID cards.
-  </p>
-
-  {error && (
-
-    <div
-      className="mt-8 rounded-2xl px-5 py-4"
-      style={{
-        background: "#FEF2F2",
-        border: "1px solid #FECACA",
-        color: "#991B1B",
-      }}
-    >
-      {error}
-    </div>
-
-  )}
-
-  {/* Email */}
-
-  <div className="mt-10">
-
-    <label
-      className="mb-2 block text-sm font-medium"
-      style={{
-        color: "var(--heading)",
-      }}
-    >
-      Email Address
-    </label>
-
-    <input
-      type="email"
-      name="email"
-      value={form.email}
-      onChange={handleChange}
-      required
-      placeholder="john@example.com"
-      className="w-full rounded-2xl px-5 py-4 outline-none transition-all duration-300"
-      style={{
-        background: "rgba(255,255,255,.65)",
-        border: "1px solid var(--border)",
-      }}
-      onFocus={(e)=>{
-        e.target.style.borderColor="var(--primary)";
-      }}
-      onBlur={(e)=>{
-        e.target.style.borderColor="var(--border)";
-      }}
-    />
-
-  </div>
-
-  {/* Password */}
-
-  <AuthField
-    label="Password"
-    type="password"
-    name="password"
-    autoComplete="current-password"
-    value={form.password}
-    onChange={handleChange}
-    required
-    placeholder="••••••••"
-    className="mt-7"
-  />
-
-  <p className="mt-3 text-right text-sm">
-    <Link
-      to="/forgot-password"
-      className="inline-block py-2 font-semibold"
-      style={{ color: "var(--primary)" }}
-    >
-      Forgot your password?
-    </Link>
-  </p>
-
-  {/* Button */}
-
-  <motion.button
-
-    disabled={loading}
-
-    type="submit"
-
-    className="mt-6 rounded-2xl py-4 text-white font-medium"
-
-    style={{
-      background:"var(--primary)",
-      boxShadow:"var(--shadow-md)",
-    }}
-
-  >
-
-    {
-
-      loading
-
-      ?
-
-      "Signing In..."
-
-      :
-
-      "Login"
-
-    }
-
-  </motion.button>
-
-  <ServerWakeHint active={loading} />
-
-  <AuthDivider />
-
-  <GoogleSignInButton text="signin_with" />
-
-  {/* Bottom */}
-
-  <div
-    className="mt-8 text-center"
-    style={{
-      color:"var(--muted)",
-    }}
-  >
-
-    Don't have an account?
-
-    {" "}
-
-    <Link
-
-      to="/register"
-
-      className="font-semibold"
-
-      style={{
-        color:"var(--primary)",
-      }}
-
-    >
-
-      Create one
-
-    </Link>
-
-  </div>
-
-</form>
+        <form onSubmit={handleSubmit} className="flex flex-col">
+          <AuthHeading title="Log in to Card Engine">
+            Enter your credentials to continue managing projects and generating ID cards.
+          </AuthHeading>
+          <AuthError>{error}</AuthError>
+          <AuthField
+            label="Email Address"
+            type="email"
+            name="email"
+            autoComplete="email"
+            value={form.email}
+            onChange={handleChange}
+            required
+            placeholder="john@example.com"
+            className="mt-10"
+          />
+          <AuthField
+            label="Password"
+            type="password"
+            name="password"
+            autoComplete="current-password"
+            value={form.password}
+            onChange={handleChange}
+            required
+            placeholder="••••••••"
+            className="mt-7"
+          />
+          <p className="mt-3 text-right text-sm">
+            <Link
+              to="/forgot-password"
+              state={{ email: form.email }}
+              className="inline-block py-2 font-semibold"
+              style={{ color: "var(--primary)" }}
+            >
+              Forgot your password?
+            </Link>
+          </p>
+          <AuthButton type="submit" disabled={loading} className="mt-6">
+            {loading ? "Signing In..." : "Login"}
+          </AuthButton>
+          <ServerWakeHint active={loading} />
+          <AuthDivider />
+          <GoogleSignInButton text="signin_with" />
+          <p className="mt-8 text-center" style={{ color: "var(--muted)" }}>
+            Don&apos;t have an account?{" "}
+            <Link
+              to={{ pathname: "/register", search }}
+              state={{ email: form.email }}
+              className="font-semibold"
+              style={{ color: "var(--primary)" }}
+            >
+              Create one
+            </Link>
+          </p>
+        </form>
       )}
     </AuthShell>
   );

@@ -30,7 +30,7 @@ export function AuthError({ children }) {
   );
 }
 
-export function AuthField({ label, type = "text", className = "mt-6", ...input }) {
+export function AuthField({ label, type = "text", className = "mt-6", error, ...input }) {
   const id = useId();
   const [visible, setVisible] = useState(false);
   const isPassword = type === "password";
@@ -46,6 +46,8 @@ export function AuthField({ label, type = "text", className = "mt-6", ...input }
           type={isPassword && visible ? "text" : type}
           className={`w-full rounded-2xl px-5 py-4 outline-none transition ${isPassword ? "pr-14" : ""}`}
           style={{ background: "rgba(255,255,255,.65)", border: "1px solid var(--border)" }}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
           {...input}
         />
         {isPassword && (
@@ -60,7 +62,30 @@ export function AuthField({ label, type = "text", className = "mt-6", ...input }
           </button>
         )}
       </div>
+      {error && (
+        <p id={`${id}-error`} className="mt-2 text-sm" style={{ color: "#991B1B" }}>
+          {error}
+        </p>
+      )}
     </div>
+  );
+}
+
+/** Says "Passwords do not match" on leaving the field, and stops once they do. */
+export function ConfirmPassword({ password, value, ...input }) {
+  const [left, setLeft] = useState(false);
+
+  return (
+    <AuthField
+      type="password"
+      autoComplete="new-password"
+      required
+      maxLength={72}
+      value={value}
+      onBlur={() => setLeft(true)}
+      error={left && value && value !== password ? "Passwords do not match" : ""}
+      {...input}
+    />
   );
 }
 

@@ -170,7 +170,7 @@ cardholder photos and no spreadsheet rows. The rest is defence in layers.
 | Threat | Defence |
 |---|---|
 | **Password guessing** | bcrypt at cost 12. Every 15 minutes, a network gets 10 failed tries per account and 100 in total |
-| **Finding out who has an account** | Log-in, sign-up and password reset answer the same whether or not the email exists, and a dummy hash check evens out log-in timing |
+| **Finding out who has an account** | Log-in and password reset answer the same whether or not the email exists, and a dummy hash check evens out log-in timing. Sign-up does say "this email already has an account", because hiding it confused real people; a limit of 60 sign-ups an hour per network slows down bulk checking |
 | **Claiming someone else's email first** | A new account stays locked until the emailed link is used. If Google proves who owns the address first, the unproven password is removed |
 | **Stolen or guessed email links** | Links are random, work once, and expire after 24 hours (confirm) or 1 hour (reset). Only their hashes are stored |
 | **Stolen refresh token** | Each one works once. If a used one comes back, two people have it, so that session ends for both |
@@ -237,11 +237,16 @@ three send the same token at once. A strict rule would see a stolen token and si
 the swap, and for one minute the token that was just replaced still gets an access token, but never a new refresh token.
 *Security rules have to survive normal use.*
 
+**The tab that logged you out.** After a password reset, the older tab still saying "check your inbox" noticed the change
+and cleared the saved log-in, which by then was the new one from the other tab. Now a tab asks the server whether the
+session is still valid before clearing anything, and all tabs follow each other when you log in or out. *Tabs share
+storage, so no tab may assume that what it finds there is its own.*
+
 ## 11. Limits, and what comes next
 
 | Today | Next step |
 |---|---|
-| Only accounts and sessions have automated tests ([25 of them](../backend/test/auth.test.js)) | Tests for the PDF grid and barcodes, all run by CI on every push |
+| Only accounts and sessions have automated tests ([27 of them](../backend/test/auth.test.js)) | Tests for the PDF grid and barcodes, all run by CI on every push |
 | If the reply to a token refresh is lost on a bad network, that device may have to log in again | Let the browser ask for the same answer twice |
 | Rate limits are kept in one server's memory | A shared Redis store before adding a second server |
 | The free API sleeps when idle, so the first request is slow | The site already wakes it early; a paid instance would fix it |

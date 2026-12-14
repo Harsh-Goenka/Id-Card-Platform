@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "../context/AuthContext";
 import { login as loginService } from "../services/auth.service";
@@ -9,18 +9,18 @@ import { login as loginService } from "../services/auth.service";
  */
 export default function useLoginAfterConfirm({ email, password }, onFail) {
   const navigate = useNavigate();
+  const { search } = useLocation();
   const { login } = useAuth();
 
   return async () => {
     try {
       const response = await loginService({ email, password });
-      login(response.data.user);
-      navigate("/dashboard", { replace: true });
+      login(response.data.user); // PublicRoute then opens the right page
     } catch {
       // For example, the password was changed on the other device.
       toast.success("Email confirmed. Please log in.");
       onFail?.();
-      navigate("/login", { replace: true });
+      navigate({ pathname: "/login", search }, { replace: true, state: { email } });
     }
   };
 }

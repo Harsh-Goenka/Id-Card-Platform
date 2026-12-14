@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "../../context/AuthContext";
 import { googleLogin } from "../../services/auth.service";
+import { errorMessage } from "../../utils/errorMessage";
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 const SCRIPT_SRC = "https://accounts.google.com/gsi/client";
@@ -39,17 +39,16 @@ const loadGoogleScript = () => {
 export default function GoogleSignInButton({
   text = "continue_with",
 }) {
-  const navigate = useNavigate();
   const { login } = useAuth();
   const containerRef = useRef(null);
   const [signingIn, setSigningIn] = useState(false);
 
-  // Keep the latest handlers without re-initialising Google on each render.
-  const handlersRef = useRef({ navigate, login });
+  // Keep the latest handler without re-initialising Google on each render.
+  const loginRef = useRef(login);
 
   useEffect(() => {
-    handlersRef.current = { navigate, login };
-  }, [navigate, login]);
+    loginRef.current = login;
+  }, [login]);
 
   useEffect(() => {
     if (!CLIENT_ID) return;
@@ -61,14 +60,10 @@ export default function GoogleSignInButton({
 
       try {
         const response = await googleLogin(credential);
-        handlersRef.current.login(response.data.user);
         toast.success(`Welcome, ${response.data.user.name.split(" ")[0]}!`);
-        handlersRef.current.navigate("/dashboard", { replace: true });
+        loginRef.current(response.data.user); // PublicRoute then opens the right page
       } catch (error) {
-        toast.error(
-          error.response?.data?.message ||
-            "Google sign-in didn't work. Please try again."
-        );
+        toast.error(errorMessage(error, "Google sign-in didn't work. Please try again."));
       } finally {
         setSigningIn(false);
       }
